@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Download, Printer, Utensils } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, FileSpreadsheet, Printer, Utensils } from 'lucide-react';
 import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -9,6 +9,7 @@ import {
   type RsvpRecord,
 } from '../types/rsvp';
 import { downloadRosterCsv } from '../utils/exportCsv';
+import { PrintableRosterSheetModal } from './PrintableRosterSheetModal';
 
 interface SummaryViewProps {
   rsvpsByStaffId: Record<string, RsvpRecord>;
@@ -37,6 +38,7 @@ export function SummaryView({
 }: SummaryViewProps) {
   const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
+  const [showPrintSheet, setShowPrintSheet] = useState(false);
 
   const stats = useMemo(() => {
     const total = STAFF_ROSTER.length;
@@ -159,6 +161,16 @@ export function SummaryView({
                 ส่งออกทั้งหมด 177 ท่าน (CSV)
               </button>
             </>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowPrintSheet(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/80 text-xs font-semibold text-[#E11D48] hover:bg-rose-100/80 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+              พิมพ์ใบรายชื่อ (A4)
+            </button>
           )}
           <button
             type="button"
@@ -411,6 +423,15 @@ export function SummaryView({
           </section>
         )}
       </div>
+
+      {isAdmin && (
+        <PrintableRosterSheetModal
+          open={showPrintSheet}
+          onClose={() => setShowPrintSheet(false)}
+          rsvpsByStaffId={rsvpsByStaffId}
+          initialScope={stats.attending > 0 ? 'attending' : 'all'}
+        />
+      )}
     </div>
   );
 }

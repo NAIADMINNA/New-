@@ -36,6 +36,7 @@ import {
   stripThaiPrefix,
 } from '../utils/thaiName';
 import type { StatusFilterValue } from './RosterCheckView';
+import { PrintableRosterSheetModal } from './PrintableRosterSheetModal';
 
 interface AdminSettingsViewProps {
   rsvpsByStaffId: Record<string, RsvpRecord>;
@@ -60,6 +61,7 @@ export function AdminSettingsView({
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
   const [dietaryFilter, setDietaryFilter] = useState<string>('all');
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
   const initialParts = extractBangkokDateAndTime(deadlineState.rsvpDeadlineIso);
@@ -415,11 +417,11 @@ export function AdminSettingsView({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => setShowPrintSheet(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9] text-white text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              พิมพ์หน้านี้
+              พิมพ์ใบรายชื่อ (A4)
             </button>
           </div>
         </div>
@@ -738,6 +740,14 @@ export function AdminSettingsView({
           </table>
         </div>
       </section>
+
+      <PrintableRosterSheetModal
+        open={showPrintSheet}
+        onClose={() => setShowPrintSheet(false)}
+        rsvpsByStaffId={rsvpsByStaffId}
+        initialScope={summary.attending > 0 ? 'attending' : 'all'}
+        filteredStaff={filteredStaff}
+      />
     </div>
   );
 }
