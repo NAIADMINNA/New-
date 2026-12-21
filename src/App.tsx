@@ -16,6 +16,7 @@ import { RsvpView } from './components/RsvpView';
 import { RosterCheckView, type StatusFilterValue } from './components/RosterCheckView';
 import { SummaryView } from './components/SummaryView';
 import { AdminSettingsView } from './components/AdminSettingsView';
+import { AdminNotificationCenter } from './components/AdminNotificationCenter';
 import { EVENT_INFO, STAFF_ROSTER } from './data/staffRoster';
 import { useRsvps } from './hooks/useRsvps';
 import { useEventSettings } from './hooks/useEventSettings';
@@ -154,7 +155,7 @@ function MainAppContent() {
           </nav>
 
           {/* Zone 3: Optional Admin Sign-In / Signed-In Account Action */}
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {!authReady ? (
               <div className="h-9 w-24 bg-white/60 rounded-xl animate-pulse" />
             ) : !user ? (
@@ -168,18 +169,27 @@ function MainAppContent() {
                 {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'สำหรับผู้ดูแลระบบ'}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={signOutUser}
-                title={user.displayName || user.email || 'ออกจากระบบ'}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200/80 bg-white/85 text-xs sm:text-sm font-medium text-slate-700 hover:bg-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <span className="max-w-[140px] truncate hidden sm:inline">
-                  {user.displayName || 'ผู้ดูแลระบบ'}
-                </span>
-                <LogOut className="w-4 h-4 text-[#E11D48]" aria-hidden="true" />
-                <span className="sm:hidden">ออกจากระบบ</span>
-              </button>
+              <>
+                {isAdmin && (
+                  <AdminNotificationCenter
+                    rsvpsByStaffId={rsvpsByStaffId}
+                    loading={loading}
+                    onOpenStaffRsvp={(id) => handleOpenStaffRsvp(id, true)}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={signOutUser}
+                  title={user.displayName || user.email || 'ออกจากระบบ'}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200/80 bg-white/85 text-xs sm:text-sm font-medium text-slate-700 hover:bg-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span className="max-w-[140px] truncate hidden sm:inline">
+                    {user.displayName || 'ผู้ดูแลระบบ'}
+                  </span>
+                  <LogOut className="w-4 h-4 text-[#E11D48]" aria-hidden="true" />
+                  <span className="sm:hidden">ออกจากระบบ</span>
+                </button>
+              </>
             )}
           </div>
         </div>
