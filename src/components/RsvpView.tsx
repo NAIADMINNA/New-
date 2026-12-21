@@ -40,12 +40,15 @@ import {
   validateStaffSearchQuery,
 } from '../utils/thaiName';
 
+import type { EventDeadlineState } from '../hooks/useEventSettings';
+
 interface RsvpViewProps {
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   selectedStaffId: string | null;
   onSelectStaff: (staffId: string) => void;
   adminModeEnabled: boolean;
+  deadlineState: EventDeadlineState;
 }
 
 const MAX_VISIBLE_RESULTS = 10;
@@ -56,6 +59,7 @@ export function RsvpView({
   selectedStaffId,
   onSelectStaff,
   adminModeEnabled,
+  deadlineState,
 }: RsvpViewProps) {
   const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
@@ -135,13 +139,13 @@ export function RsvpView({
     );
   }, [activeSubmitterUid, rsvpsByStaffId]);
 
+  const isLockedByDeadline = deadlineState.isRsvpClosed && !isAdminActive;
+
   const canEditSelected = useMemo(() => {
     if (!selectedStaff) return false;
-    if (!selectedRsvp) return true;
-    if (isAdminActive) return true;
-    if (selectedRsvp.submittedByUid.startsWith('guest_')) return true;
-    return Boolean(user && selectedRsvp.submittedByUid === user.uid);
-  }, [user, selectedStaff, selectedRsvp, isAdminActive]);
+    if (!selectedRsvp) return !isLockedByDeadline;
+    return isAdminActive;
+  }, [selectedStaff, selectedRsvp, isAdminActive, isLockedByDeadline]);
 
   const handleChooseStaff = (staffId: string) => {
     onSelectStaff(staffId);
@@ -226,13 +230,35 @@ export function RsvpView({
         >
           <div className="h-1.5 w-full bg-gradient-to-r from-[#0EA5E9] via-[#8B5CF6] to-[#EC4899]" aria-hidden="true" />
           <div className="p-5 sm:p-6 border-b border-rose-100/80 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-slate-900">
-                1. ค้นหารายชื่อของคุณ
-              </h2>
-              <p className="text-xs text-slate-500">
-                ระบบไม่แสดงรายชื่อทั้งหมดเพื่อความเป็นส่วนตัว กรุณาพิมพ์ชื่อจริง นามสกุล หรือเลขลำดับเพื่อค้นหา
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold text-slate-900">
+                  1. ค้นหารายชื่อของคุณ
+                </h2>
+                <p className="text-xs text-slate-500">
+                  ระบบไม่แสดงรายชื่อทั้งหมดเพื่อความเป็นส่วนตัว กรุณาพิมพ์ชื่อจริง นามสกุล หรือเลขลำดับเพื่อค้นหา
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={`px-3.5 py-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                deadlineState.isRsvpClosed
+                  ? 'bg-rose-50/90 border-rose-200 text-rose-800'
+                  : 'bg-amber-50/85 border-amber-200/80 text-amber-900'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {deadlineState.isRsvpClosed
+                  ? `ปิดรับแจ้งความประสงค์แล้ว (สิ้นสุดเมื่อ ${deadlineState.deadlineShortThai})`
+                  : `กำหนดวันสิ้นสุดการรับคำตอบ: ${deadlineState.deadlineFullThai}`}
+              </span>
+              {!deadlineState.isRsvpClosed && (
+                <span className="font-mono font-medium text-amber-700 tabular-nums">
+                  {deadlineState.remainingLabel}
+                </span>
+              )}
             </div>
 
             <div className="relative">
@@ -629,7 +655,9 @@ export function RsvpView({
                       <div className="flex items-start gap-2 text-xs text-slate-500 pt-1">
                         <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
                         <span>
-                          เฉพาะผู้บันทึกเดิมหรือผู้ดูแลระบบเท่านั้นที่สามารถแก้ไขรายการนี้ได้
+                          {isLockedByDeadline
+                            ? `สิ้นสุดระยะเวลาการรับคำตอบแล้ว (${deadlineState.deadlineShortThai}) หากต้องการเปลี่ยนแปลงข้อมูลกรุณาติดต่อผู้จัดงาน`
+                            : 'บันทึกการตอบรับเรียบร้อยแล้ว หากต้องการเปลี่ยนแปลงข้อมูลกรุณาติดต่อผู้จัดงาน'}
                         </span>
                       </div>
                     )}
@@ -658,6 +686,21 @@ export function RsvpView({
                         </div>
                       </div>
                     )}
+                  </div>
+                ) : isLockedByDeadline ? (
+                  <div className="py-5 space-y-4 animate-gentle-in">
+                    <div className="p-5 rounded-2xl bg-rose-50/85 border border-rose-200 space-y-2.5">
+                      <div className="inline-flex items-center gap-2 text-sm font-semibold text-rose-800">
+                        <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        ปิดรับการแจ้งความประสงค์แล้ว
+                      </div>
+                      <p className="text-xs text-rose-900/80 leading-relaxed">
+                        ระบบได้สิ้นสุดการรับคำตอบเมื่อ {deadlineState.deadlineFullThai} แล้ว เพื่อสรุปยอดผู้เข้าร่วมงานและจำนวนอาหารกับ{EVENT_INFO.venue}
+                      </p>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        หากมีความจำเป็นต้องแจ้งเข้าร่วมหรือแก้ไขข้อมูลเพิ่มเติม กรุณาติดต่อผู้ประสานงานจัดงานโดยตรง
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-5">
@@ -785,6 +828,12 @@ export function RsvpView({
                       </div>
                     )}
 
+                    {!selectedRsvp && !isAdminActive && (
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนกดยืนยัน เมื่อบันทึกคำตอบแล้วจะไม่สามารถแก้ไขด้วยตนเองได้
+                      </p>
+                    )}
+
                     <div className="flex items-center gap-2.5 pt-1">
                       {selectedRsvp && (
                         <button
@@ -822,7 +871,7 @@ export function RsvpView({
             <h3 className="text-sm font-semibold text-slate-900">
               รายการที่คุณได้ลงชื่อไว้ ({mySubmittedStaff.length} รายการ)
             </h3>
-            <span className="text-xs text-slate-500">คลิกที่รายชื่อเพื่อดูบัตรยืนยันหรือแก้ไข</span>
+            <span className="text-xs text-slate-500">คลิกที่รายชื่อเพื่อดูบัตรยืนยัน</span>
           </div>
           <div className="divide-y divide-slate-100">
             {mySubmittedStaff.map((staff) => {

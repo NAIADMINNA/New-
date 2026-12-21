@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  CalendarClock,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -14,6 +16,13 @@ import {
 import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import { toggleStaffCheckIn } from '../lib/rsvpService';
+import {
+  buildBangkokDeadlineIso,
+  extractBangkokDateAndTime,
+  formatThaiDeadlineFull,
+  saveEventSettings,
+} from '../lib/settingsService';
+import type { EventDeadlineState } from '../hooks/useEventSettings';
 import {
   DIETARY_LABEL_MAP,
   DIETARY_OPTIONS,
@@ -34,6 +43,7 @@ interface AdminSettingsViewProps {
   adminModeEnabled: boolean;
   onToggleAdminMode: (enabled: boolean) => void;
   onOpenStaffRsvp: (staffId: string) => void;
+  deadlineState: EventDeadlineState;
 }
 
 export function AdminSettingsView({
@@ -42,6 +52,7 @@ export function AdminSettingsView({
   adminModeEnabled,
   onToggleAdminMode,
   onOpenStaffRsvp,
+  deadlineState,
 }: AdminSettingsViewProps) {
   const { user, isAdmin } = useAuth();
 
@@ -50,6 +61,23 @@ export function AdminSettingsView({
   const [dietaryFilter, setDietaryFilter] = useState<string>('all');
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [checkInError, setCheckInError] = useState<string | null>(null);
+
+  const initialParts = extractBangkokDateAndTime(deadlineState.rsvpDeadlineIso);
+  const [deadlineDate, setDeadlineDate] = useState(initialParts.dateValue);
+  const [deadlineTime, setDeadlineTime] = useState(initialParts.timeValue);
+  const [manualClosed, setManualClosed] = useState(deadlineState.rsvpClosedManually);
+  const [savingDeadline, setSavingDeadline] = useState(false);
+  const [deadlineFeedback, setDeadlineFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const parts = extractBangkokDateAndTime(deadlineState.rsvpDeadlineIso);
+    setDeadlineDate(parts.dateValue);
+    setDeadlineTime(parts.timeValue);
+    setManualClosed(deadlineState.rsvpClosedManually);
+  }, [deadlineState.rsvpDeadlineIso, deadlineState.rsvpClosedManually]);
 
   const summary = useMemo(() => {
     let attending = 0;
@@ -141,6 +169,35 @@ export function AdminSettingsView({
     }
   };
 
+  const previewDeadlineIso = buildBangkokDeadlineIso(deadlineDate, deadlineTime);
+
+  const handleSaveDeadline = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !isAdmin) return;
+    setSavingDeadline(true);
+    setDeadlineFeedback(null);
+    try {
+      await saveEventSettings(
+        {
+          rsvpDeadlineIso: previewDeadlineIso,
+          rsvpClosedManually: manualClosed,
+        },
+        user
+      );
+      setDeadlineFeedback({
+        type: 'success',
+        text: `บันทึกกำหนดวันสิ้นสุด (${formatThaiDeadlineFull(previewDeadlineIso)}) เรียบร้อยแล้ว`,
+      });
+    } catch {
+      setDeadlineFeedback({
+        type: 'error',
+        text: 'ไม่สามารถบันทึกวันสิ้นสุดในการรับคำตอบได้ กรุณาลองใหม่อีกครั้ง',
+      });
+    } finally {
+      setSavingDeadline(false);
+    }
+  };
+
   if (!user || !isAdmin) {
     return (
       <div className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl p-8 text-center">
@@ -200,6 +257,125 @@ export function AdminSettingsView({
             </button>
           </div>
         </div>
+
+        {/* Configurable RSVP Submission Deadline Section */}
+        <form
+          onSubmit={handleSaveDeadline}
+          className="px-5 sm:px-6 py-5 border-t border-rose-100/70 bg-white/60 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-[#E11D48] shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                กำหนดวันสิ้นสุดในการรับคำตอบ
+              </h3>
+            </div>
+            <span
+              className={`text-xs font-medium ${
+                deadlineState.isRsvpClosed ? 'text-rose-600' : 'text-emerald-700'
+              }`}
+            >
+              {deadlineState.isRsvpClosed
+                ? 'สถานะปัจจุบัน: ปิดรับคำตอบแล้ว'
+                : `สถานะปัจจุบัน: เปิดรับคำตอบ (${deadlineState.remainingLabel})`}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-4 space-y-1">
+              <label
+                htmlFor="rsvp-deadline-date"
+                className="block text-xs font-medium text-slate-700"
+              >
+                วันที่ปิดรับคำตอบ (ค.ศ.)
+              </label>
+              <input
+                id="rsvp-deadline-date"
+                type="date"
+                required
+                value={deadlineDate}
+                onChange={(e) => setDeadlineDate(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+              />
+            </div>
+
+            <div className="md:col-span-3 space-y-1">
+              <label
+                htmlFor="rsvp-deadline-time"
+                className="block text-xs font-medium text-slate-700"
+              >
+                เวลาปิดรับ (น.)
+              </label>
+              <input
+                id="rsvp-deadline-time"
+                type="time"
+                required
+                value={deadlineTime}
+                onChange={(e) => setDeadlineTime(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+              />
+            </div>
+
+            <div className="md:col-span-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={manualClosed}
+                onClick={() => setManualClosed((prev) => !prev)}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+                  ปิดรับคำตอบทันที
+                </span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    manualClosed ? 'bg-rose-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      manualClosed ? 'translate-x-4.5' : 'translate-x-1'
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
+
+            <div className="md:col-span-2">
+              <button
+                type="submit"
+                disabled={savingDeadline}
+                className="w-full h-10 px-4 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                {savingDeadline ? 'กำลังบันทึก...' : 'บันทึกกำหนดการ'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>
+              ตัวอย่างที่แสดงหน้าเว็บ: <strong className="font-medium text-slate-800">{formatThaiDeadlineFull(previewDeadlineIso)}</strong>
+            </span>
+          </div>
+
+          {deadlineFeedback && (
+            <div
+              role="status"
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                deadlineFeedback.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border border-rose-200'
+              }`}
+            >
+              {deadlineFeedback.type === 'success' ? (
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{deadlineFeedback.text}</span>
+            </div>
+          )}
+        </form>
 
         {/* Export & Print Toolbar */}
         <div className="px-5 sm:px-6 py-4 bg-slate-50/70 border-t border-rose-100/70 flex flex-wrap items-center justify-between gap-3">

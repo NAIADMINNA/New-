@@ -134,6 +134,49 @@
         }
       },
       "required": ["uid", "displayName", "role", "createdAt"]
+    },
+    "EventSettings": {
+      "title": "EventSettings",
+      "description": "Configurable event settings including the RSVP submission closing date/time and manual close override.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "enum": ["ny2570"],
+          "maxLength": 20,
+          "description": "Event identifier."
+        },
+        "rsvpDeadlineIso": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?(\\+07:00|Z)$",
+          "description": "ISO-8601 closing timestamp for accepting RSVP responses (Bangkok timezone +07:00)."
+        },
+        "rsvpClosedManually": {
+          "type": "boolean",
+          "description": "Optional manual switch allowing admins to close RSVP responses early."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who last updated the settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "eventId",
+        "rsvpDeadlineIso",
+        "rsvpClosedManually",
+        "updatedByUid",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -144,6 +187,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Admin role registry for event organizers."
+    },
+    "/settings/{eventId}": {
+      "schema": { "$ref": "#/entities/EventSettings" },
+      "description": "Event configuration document (ny2570) storing RSVP submission deadline."
     }
   }
 }

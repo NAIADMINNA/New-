@@ -110,9 +110,18 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidEventSettings(data) {
+      return data.keys().hasAll(['eventId', 'rsvpDeadlineIso', 'rsvpClosedManually', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['eventId', 'rsvpDeadlineIso', 'rsvpClosedManually', 'updatedByUid', 'updatedAt'])
+        && data.eventId is string && data.eventId == 'ny2570' && data.eventId.size() <= 20
+        && data.rsvpDeadlineIso is string && data.rsvpDeadlineIso.size() >= 16 && data.rsvpDeadlineIso.size() <= 40
+        && data.rsvpDeadlineIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?(\\+07:00|Z)$')
+        && data.rsvpClosedManually is bool
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 && data.updatedByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedAt is timestamp;
+    }
+
     // RSVPs collection: /rsvps/{staffId}
-    // Public shared-link RSVP access (no Google sign-in required for staff),
-    // while admin check-in and deletion remain strictly locked to verified admins.
     match /rsvps/{staffId} {
       allow get: if isValidStaffId(staffId)
         && existing().eventId == 'ny2570';
@@ -130,7 +139,9 @@ service cloud.firestore {
           || (!isSignedIn() && isGuestSubmitterId(incoming().submittedByUid))
         );
 
-      allow update: if isValidStaffId(staffId)
+      // Once an RSVP is submitted, only admins may modify details or toggle on-site check-in
+      allow update: if isVerifiedUser()
+        && isValidStaffId(staffId)
         && isValidRsvpRecord(incoming())
         && incoming().updatedAt == request.time
         && incoming().createdAt == existing().createdAt
@@ -143,20 +154,11 @@ service cloud.firestore {
         && incoming().submittedByUid == existing().submittedByUid
         && incoming().submittedByName == existing().submittedByName
         && (
-          // Action 1: Guest edits RSVP intention, dietary, or note for a guest-created RSVP
-          (isGuestSubmitterId(existing().submittedByUid)
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
-          ||
-          // Action 2: Original signed-in submitter edits RSVP intention, dietary, or note
-          (isVerifiedUser()
-            && existing().submittedByUid == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
-          ||
-          // Action 3: Admin edits RSVP details
+          // Action 1: Admin edits RSVP intention, dietary, or note
           (isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
           ||
-          // Action 4: Admin toggles on-site check-in at Ploen Pordee Restaurant
+          // Action 2: Admin toggles on-site check-in at Ploen Pordee Restaurant
           (isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt']))
         );
@@ -164,6 +166,33 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidStaffId(staffId)
         && isAdmin();
+    }
+
+    // Event settings: /settings/{eventId}
+    match /settings/{eventId} {
+      allow get: if isValidId(eventId)
+        && eventId == 'ny2570';
+
+      allow list: if isAdmin()
+        && existing().eventId == 'ny2570';
+
+      allow create: if isAdmin()
+        && isValidId(eventId)
+        && eventId == 'ny2570'
+        && isValidEventSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(eventId)
+        && eventId == 'ny2570'
+        && isValidEventSettings(incoming())
+        && incoming().eventId == existing().eventId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rsvpDeadlineIso', 'rsvpClosedManually', 'updatedByUid', 'updatedAt']);
+
+      allow delete: if false;
     }
 
     // Admins registry: /admins/{adminUid}

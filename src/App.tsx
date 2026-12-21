@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
+  Clock,
   ExternalLink,
   LogOut,
   MapPin,
@@ -17,6 +18,7 @@ import { SummaryView } from './components/SummaryView';
 import { AdminSettingsView } from './components/AdminSettingsView';
 import { EVENT_INFO, STAFF_ROSTER } from './data/staffRoster';
 import { useRsvps } from './hooks/useRsvps';
+import { useEventSettings } from './hooks/useEventSettings';
 
 type ActiveTab = 'rsvp' | 'roster' | 'summary' | 'settings';
 
@@ -32,6 +34,7 @@ function MainAppContent() {
     clearAuthError,
   } = useAuth();
   const { rsvpsByStaffId, loading, error } = useRsvps(authReady);
+  const deadlineState = useEventSettings(authReady);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('rsvp');
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
@@ -243,6 +246,32 @@ function MainAppContent() {
                   </div>
                 </div>
 
+                {/* RSVP Submission Closing Deadline Notice */}
+                <div
+                  className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium ${
+                    deadlineState.isRsvpClosed
+                      ? 'bg-rose-500/20 border-rose-300/40 text-[#FECDD3]'
+                      : 'bg-amber-400/15 border-amber-300/35 text-[#FEF08A]'
+                  }`}
+                >
+                  <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {deadlineState.isRsvpClosed ? (
+                    <span>
+                      ปิดรับคำตอบแล้ว · สิ้นสุดเมื่อ {deadlineState.deadlineShortThai}
+                    </span>
+                  ) : (
+                    <>
+                      <span>ปิดรับคำตอบภายใน {deadlineState.deadlineFullThai}</span>
+                      <span aria-hidden="true" className="text-white/45">
+                        ·
+                      </span>
+                      <span className="text-white/95 tabular-nums">
+                        {deadlineState.remainingLabel}
+                      </span>
+                    </>
+                  )}
+                </div>
+
                 {/* Venue Quick Links: High-Contrast Google Maps & Facebook Page */}
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <a
@@ -376,6 +405,7 @@ function MainAppContent() {
             selectedStaffId={selectedStaffId}
             onSelectStaff={setSelectedStaffId}
             adminModeEnabled={adminModeEnabled}
+            deadlineState={deadlineState}
           />
         )}
 
@@ -405,6 +435,7 @@ function MainAppContent() {
             adminModeEnabled={adminModeEnabled}
             onToggleAdminMode={setAdminModeEnabled}
             onOpenStaffRsvp={(id) => handleOpenStaffRsvp(id, true)}
+            deadlineState={deadlineState}
           />
         )}
       </main>

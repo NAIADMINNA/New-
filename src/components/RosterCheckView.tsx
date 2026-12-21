@@ -385,12 +385,7 @@ export function RosterCheckView({
                   ) : (
                     displayedStaff.map((staff) => {
                       const rsvp = rsvpsByStaffId[staff.id];
-                      const isEditable = Boolean(
-                        !rsvp ||
-                          rsvp.submittedByUid.startsWith('guest_') ||
-                          (user && rsvp.submittedByUid === user.uid) ||
-                          isAdminActive
-                      );
+                      const isEditable = Boolean(!rsvp || isAdminActive);
                       return (
                         <tr
                           key={staff.id}
