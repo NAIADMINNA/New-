@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   ExternalLink,
-  LogIn,
   LogOut,
   MapPin,
   Navigation,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -31,7 +31,7 @@ function MainAppContent() {
     signOutUser,
     clearAuthError,
   } = useAuth();
-  const { rsvpsByStaffId, loading, error } = useRsvps(authReady, user?.uid ?? null);
+  const { rsvpsByStaffId, loading, error } = useRsvps(authReady);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('rsvp');
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
@@ -150,19 +150,19 @@ function MainAppContent() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
+          {/* Zone 3: Optional Admin Sign-In / Signed-In Account Action */}
           <div className="flex items-center shrink-0">
             {!authReady ? (
-              <div className="h-9 w-28 bg-white/60 rounded-xl animate-pulse" />
+              <div className="h-9 w-24 bg-white/60 rounded-xl animate-pulse" />
             ) : !user ? (
               <button
                 type="button"
                 onClick={signInWithGoogle}
                 disabled={signingIn}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#E11D48] via-[#EC4899] to-[#F97316] text-white text-xs sm:text-sm font-medium shadow-sm shadow-rose-500/25 hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white/85 text-slate-700 text-xs font-medium hover:bg-white hover:text-[#4F46E5] transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
-                {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google'}
+                <ShieldCheck className="w-4 h-4 text-[#4F46E5]" aria-hidden="true" />
+                {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'สำหรับผู้ดูแลระบบ'}
               </button>
             ) : (
               <button
@@ -172,7 +172,7 @@ function MainAppContent() {
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200/80 bg-white/85 text-xs sm:text-sm font-medium text-slate-700 hover:bg-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span className="max-w-[140px] truncate hidden sm:inline">
-                  {user.displayName || 'ผู้ใช้งาน'}
+                  {user.displayName || 'ผู้ดูแลระบบ'}
                 </span>
                 <LogOut className="w-4 h-4 text-[#E11D48]" aria-hidden="true" />
                 <span className="sm:hidden">ออกจากระบบ</span>
@@ -282,57 +282,41 @@ function MainAppContent() {
                   <CountdownClock />
 
                   <div className="pt-4 border-t border-white/15">
-                    {user ? (
-                      <div className="space-y-2.5">
-                        <div className="flex items-baseline justify-between text-xs">
-                          <span className="text-white/85">ความคืบหน้าการตอบรับ</span>
-                          <span className="font-mono font-semibold text-[#FDE047] tabular-nums">
-                            {loading
-                              ? '—'
-                              : `${quickSummary.responded} / ${EVENT_INFO.totalStaff} ท่าน (${quickSummary.respondedPct}%)`}
-                          </span>
-                        </div>
-                        <div className="h-2.5 w-full bg-white/15 rounded-full overflow-hidden flex">
-                          <div
-                            className="h-full bg-gradient-to-r from-[#34D399] to-[#2DD4BF] transition-all duration-500"
-                            style={{
-                              width: `${(quickSummary.attending / EVENT_INFO.totalStaff) * 100}%`,
-                            }}
-                          />
-                          <div
-                            className="h-full bg-gradient-to-r from-[#FB7185] to-[#F43F5E] transition-all duration-500"
-                            style={{
-                              width: `${(quickSummary.notAttending / EVENT_INFO.totalStaff) * 100}%`,
-                            }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-xs tabular-nums pt-0.5">
-                          <span className="text-[#6EE7B7]">
-                            เข้าร่วม {loading ? '—' : quickSummary.attending} ท่าน
-                          </span>
-                          <span className="text-[#FDA4AF]">
-                            ไม่สะดวก {loading ? '—' : quickSummary.notAttending} ท่าน
-                          </span>
-                          <span className="text-white/80">
-                            ยังไม่แจ้ง {loading ? '—' : quickSummary.pending} ท่าน
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs text-white/90">
-                          เข้าสู่ระบบด้วย Google เพื่อแจ้งความประสงค์และดูยอดล่าสุด
+                    <div className="space-y-2.5">
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="text-white/85">ความคืบหน้าการตอบรับ</span>
+                        <span className="font-mono font-semibold text-[#FDE047] tabular-nums">
+                          {loading
+                            ? '—'
+                            : `${quickSummary.responded} / ${EVENT_INFO.totalStaff} ท่าน (${quickSummary.respondedPct}%)`}
                         </span>
-                        <button
-                          type="button"
-                          onClick={signInWithGoogle}
-                          disabled={signingIn}
-                          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FDE047] to-[#FB923C] text-slate-950 text-xs font-semibold hover:brightness-105 transition-all cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          {signingIn ? 'กำลังเข้า...' : 'เข้าสู่ระบบ'}
-                        </button>
                       </div>
-                    )}
+                      <div className="h-2.5 w-full bg-white/15 rounded-full overflow-hidden flex">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#34D399] to-[#2DD4BF] transition-all duration-500"
+                          style={{
+                            width: `${(quickSummary.attending / EVENT_INFO.totalStaff) * 100}%`,
+                          }}
+                        />
+                        <div
+                          className="h-full bg-gradient-to-r from-[#FB7185] to-[#F43F5E] transition-all duration-500"
+                          style={{
+                            width: `${(quickSummary.notAttending / EVENT_INFO.totalStaff) * 100}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-xs tabular-nums pt-0.5">
+                        <span className="text-[#6EE7B7]">
+                          เข้าร่วม {loading ? '—' : quickSummary.attending} ท่าน
+                        </span>
+                        <span className="text-[#FDA4AF]">
+                          ไม่สะดวก {loading ? '—' : quickSummary.notAttending} ท่าน
+                        </span>
+                        <span className="text-white/80">
+                          ยังไม่แจ้ง {loading ? '—' : quickSummary.pending} ท่าน
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

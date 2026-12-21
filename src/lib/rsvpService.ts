@@ -39,16 +39,55 @@ function sanitizeString(value: string, maxLength: number): string {
   return value.trim().slice(0, maxLength);
 }
 
+const GUEST_ID_STORAGE_KEY = 'ny2570_guest_uid';
+let fallbackGuestId: string | null = null;
+
+export function getOrCreateGuestId(): string {
+  const generate = (): string => {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let suffix = '';
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      for (let i = 0; i < bytes.length; i++) {
+        suffix += chars[bytes[i] % chars.length];
+      }
+    } else {
+      for (let i = 0; i < 16; i++) {
+        suffix += chars[Math.floor(Math.random() * chars.length)];
+      }
+    }
+    return `guest_${suffix}`;
+  };
+
+  try {
+    const existing = window.localStorage.getItem(GUEST_ID_STORAGE_KEY);
+    if (existing && /^guest_[a-zA-Z0-9_-]{8,50}$/.test(existing)) {
+      return existing;
+    }
+    const created = generate();
+    window.localStorage.setItem(GUEST_ID_STORAGE_KEY, created);
+    return created;
+  } catch {
+    if (!fallbackGuestId) {
+      fallbackGuestId = generate();
+    }
+    return fallbackGuestId;
+  }
+}
+
 export async function saveStaffRsvp(
   staff: StaffMember,
   input: RsvpSubmissionInput,
-  user: User,
+  user: User | null,
   existingRecord: RsvpRecord | undefined
 ): Promise<void> {
   if (!RSVP_LIMITS.STAFF_ID_PATTERN.test(staff.id)) {
     throw new Error('รหัสเจ้าหน้าที่ไม่ถูกต้อง');
   }
-  if (!RSVP_LIMITS.UID_PATTERN.test(user.uid)) {
+
+  const submitterUid = user ? user.uid : getOrCreateGuestId();
+  if (!RSVP_LIMITS.UID_PATTERN.test(submitterUid)) {
     throw new Error('รหัสผู้ใช้งานไม่ถูกต้อง');
   }
 
@@ -66,9 +105,10 @@ export async function saveStaffRsvp(
   const docRef = doc(db, 'rsvps', staff.id);
 
   if (!existingRecord) {
-    const submittedByName =
-      sanitizeString(user.displayName || 'เจ้าหน้าที่ สบต.', RSVP_LIMITS.SUBMITTED_BY_NAME_MAX) ||
-      'เจ้าหน้าที่ สบต.';
+    const submittedByName = user
+      ? sanitizeString(user.displayName || 'เจ้าหน้าที่ สบต.', RSVP_LIMITS.SUBMITTED_BY_NAME_MAX) ||
+        'เจ้าหน้าที่ สบต.'
+      : 'ลงชื่อด้วยตนเอง';
 
     try {
       await setDoc(docRef, {
@@ -82,7 +122,7 @@ export async function saveStaffRsvp(
         dietary,
         note,
         checkedIn: false,
-        submittedByUid: user.uid.slice(0, RSVP_LIMITS.SUBMITTED_BY_UID_MAX),
+        submittedByUid: submitterUid.slice(0, RSVP_LIMITS.SUBMITTED_BY_UID_MAX),
         submittedByName,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

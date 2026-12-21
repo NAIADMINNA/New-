@@ -35,6 +35,13 @@ service cloud.firestore {
         && id.matches('^staff_([1-9]|[1-9][0-9]|1[0-6][0-9]|17[0-7])$');
     }
 
+    function isGuestSubmitterId(uid) {
+      return uid is string
+        && uid.size() >= 10
+        && uid.size() <= 64
+        && uid.matches('^guest_[a-zA-Z0-9_\\-]+$');
+    }
+
     function isBootstrappedAdmin() {
       return isVerifiedUser() && request.auth.token.email == 'adjeabna@gmail.com';
     }
@@ -104,25 +111,26 @@ service cloud.firestore {
     }
 
     // RSVPs collection: /rsvps/{staffId}
+    // Public shared-link RSVP access (no Google sign-in required for staff),
+    // while admin check-in and deletion remain strictly locked to verified admins.
     match /rsvps/{staffId} {
-      allow get: if isVerifiedUser()
-        && isValidStaffId(staffId)
+      allow get: if isValidStaffId(staffId)
         && existing().eventId == 'ny2570';
 
-      allow list: if isVerifiedUser()
-        && existing().eventId == 'ny2570';
+      allow list: if existing().eventId == 'ny2570';
 
-      allow create: if isVerifiedUser()
-        && isValidStaffId(staffId)
+      allow create: if isValidStaffId(staffId)
         && isValidRsvpRecord(incoming())
         && staffId == ('staff_' + string(incoming().staffSeq))
-        && incoming().submittedByUid == request.auth.uid
         && incoming().checkedIn == false
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && incoming().submittedByUid == request.auth.uid)
+          || (!isSignedIn() && isGuestSubmitterId(incoming().submittedByUid))
+        );
 
-      allow update: if isVerifiedUser()
-        && isValidStaffId(staffId)
+      allow update: if isValidStaffId(staffId)
         && isValidRsvpRecord(incoming())
         && incoming().updatedAt == request.time
         && incoming().createdAt == existing().createdAt
@@ -135,15 +143,20 @@ service cloud.firestore {
         && incoming().submittedByUid == existing().submittedByUid
         && incoming().submittedByName == existing().submittedByName
         && (
-          // Action 1: Original submitter edits RSVP intention, dietary, or note
-          (existing().submittedByUid == request.auth.uid
+          // Action 1: Guest edits RSVP intention, dietary, or note for a guest-created RSVP
+          (isGuestSubmitterId(existing().submittedByUid)
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
           ||
-          // Action 2: Admin edits RSVP details
+          // Action 2: Original signed-in submitter edits RSVP intention, dietary, or note
+          (isVerifiedUser()
+            && existing().submittedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
+          ||
+          // Action 3: Admin edits RSVP details
           (isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
           ||
-          // Action 3: Admin toggles on-site check-in at Ploen Pordee Restaurant
+          // Action 4: Admin toggles on-site check-in at Ploen Pordee Restaurant
           (isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt']))
         );

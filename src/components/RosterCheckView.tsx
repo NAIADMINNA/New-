@@ -6,7 +6,6 @@ import {
   Download,
   Eye,
   EyeOff,
-  LogIn,
   Search,
   X,
   XCircle,
@@ -53,7 +52,7 @@ export function RosterCheckView({
   onOpenStaffRsvp,
   adminModeEnabled,
 }: RosterCheckViewProps) {
-  const { user, isAdmin, signingIn, signInWithGoogle } = useAuth();
+  const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -165,28 +164,6 @@ export function RosterCheckView({
 
   return (
     <div className="space-y-5 animate-gentle-in">
-      {!user && (
-        <div className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-slate-900">
-              เข้าสู่ระบบด้วย Google เพื่อตรวจสอบสถานะการลงชื่อแบบเรียลไทม์
-            </h2>
-            <p className="text-sm text-slate-600">
-              พิมพ์ชื่อ-สกุลเพื่อค้นหา และเข้าสู่ระบบเพื่อตรวจสอบสถานะความประสงค์และอาหาร
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            disabled={signingIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E11D48] via-[#EC4899] to-[#F97316] text-white text-sm font-medium shadow-sm shadow-rose-500/25 hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <LogIn className="w-4 h-4" aria-hidden="true" />
-            {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google'}
-          </button>
-        </div>
-      )}
-
       {/* Search & Verification Panel */}
       <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#0EA5E9] via-[#8B5CF6] to-[#EC4899]" aria-hidden="true" />
@@ -408,8 +385,11 @@ export function RosterCheckView({
                   ) : (
                     displayedStaff.map((staff) => {
                       const rsvp = rsvpsByStaffId[staff.id];
-                      const isOwnSubmission = Boolean(
-                        user && rsvp && rsvp.submittedByUid === user.uid
+                      const isEditable = Boolean(
+                        !rsvp ||
+                          rsvp.submittedByUid.startsWith('guest_') ||
+                          (user && rsvp.submittedByUid === user.uid) ||
+                          isAdminActive
                       );
                       return (
                         <tr
@@ -436,9 +416,7 @@ export function RosterCheckView({
                           </td>
 
                           <td className="py-3.5 px-3 whitespace-nowrap">
-                            {!user ? (
-                              <span className="text-xs text-slate-400">เข้าสู่ระบบเพื่อดู</span>
-                            ) : !rsvp ? (
+                            {!rsvp ? (
                               <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
                                 <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                                 ยังไม่แจ้งความประสงค์
@@ -464,7 +442,7 @@ export function RosterCheckView({
                           </td>
 
                           <td className="py-3.5 px-3 text-xs text-slate-600">
-                            {!user || !rsvp ? (
+                            {!rsvp ? (
                               <span className="text-slate-300">—</span>
                             ) : (
                               <div className="space-y-0.5">
@@ -521,15 +499,15 @@ export function RosterCheckView({
                                 className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                   !rsvp
                                     ? 'bg-[#E11D48] text-white hover:bg-[#BE123C]'
-                                    : isOwnSubmission || isAdminActive
+                                    : isEditable
                                       ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                 }`}
                               >
                                 {!rsvp
                                   ? 'ลงชื่อ'
-                                  : isOwnSubmission || isAdminActive
-                                    ? 'แก้ไข'
+                                  : isEditable
+                                    ? 'ดูบัตร / แก้ไข'
                                     : 'ดูบัตร'}
                               </button>
                             </div>

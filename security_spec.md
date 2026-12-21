@@ -3,14 +3,14 @@
 ## 1. Data Invariants
 
 1. **Master Source of Truth**: The 177-person staff roster is bundled read-only; Firestore stores attendance intentions in `/rsvps/{staffId}` keyed strictly by `staff_1` through `staff_177`, plus event administrators in `/admins/{adminUid}`.
-2. **Verified Identity Required**: Every read and write requires an authenticated Google user with `request.auth.token.email_verified == true`.
+2. **Shared-Link Guest RSVP & Verified Admin Isolation**: Staff members accessing via shared link can read, submit, and update RSVP intentions (`status`, `dietary`, `note`) for valid `staff_1`..`staff_177` records without Google Sign-In using a `guest_*` submitter ID. Administrative actions (`checkedIn` toggles, RSVP deletion, and `/admins/*` management) strictly require a verified Google admin (`request.auth.token.email_verified == true`).
 3. **No PII in Shared Records**: `/rsvps/{staffId}` stores only organizational roster fields, RSVP status, dietary preference, note, check-in flag, and submitter UID/displayName. No email addresses, phone numbers, or home addresses are stored in Firestore.
 4. **Staff ID Binding**: A document at `/rsvps/{staffId}` must match `^staff_([1-9]|[1-9][0-9]|1[0-6][0-9]|17[0-7])$` and `staffId == 'staff_' + string(incoming().staffSeq)`.
-5. **Submitter Ownership & Tiered Updates**:
-   - Creating a new RSVP requires `submittedByUid == request.auth.uid`, `checkedIn == false`, and `createdAt == request.time && updatedAt == request.time`.
+5. **Tiered Updates & Immutability**:
+   - Creating a new RSVP requires `checkedIn == false`, `createdAt == request.time && updatedAt == request.time`, and either a `guest_*` ID (when unauthenticated) or `submittedByUid == request.auth.uid` (when verified).
    - Updating an RSVP preserves all immutable staff/identity fields (`eventId`, `staffSeq`, `staffName`, `groupCode`, `groupName`, `employeeType`, `submittedByUid`, `submittedByName`, `createdAt`).
-   - Tier 2 (Original Submitter) may only modify `['status', 'dietary', 'note', 'updatedAt']`.
-   - Tier 1 (Admin) may modify `['status', 'dietary', 'note', 'updatedAt']`, toggle `['checkedIn', 'updatedAt']`, or delete an erroneous RSVP.
+   - Tier 2 (Guest / Original Submitter) may only modify `['status', 'dietary', 'note', 'updatedAt']`.
+   - Tier 1 (Verified Admin) may modify `['status', 'dietary', 'note', 'updatedAt']`, toggle `['checkedIn', 'updatedAt']`, or delete an erroneous RSVP.
 6. **Admin Registry Isolation**: Only the bootstrapped verified admin (`adjeabna@gmail.com`) can create, update, list, or delete documents in `/admins/{adminUid}`. Regular verified users can only `get` their own `/admins/{uid}` document to determine admin status.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Must All Be Denied)

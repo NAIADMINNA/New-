@@ -9,16 +9,13 @@ interface UseRsvpsResult {
   error: Error | null;
 }
 
-export function useRsvps(authReady: boolean, uid: string | null): UseRsvpsResult {
+export function useRsvps(authReady: boolean): UseRsvpsResult {
   const [rsvpsByStaffId, setRsvpsByStaffId] = useState<Record<string, RsvpRecord>>({});
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!authReady || !uid) {
-      setRsvpsByStaffId({});
-      setLoading(false);
-      setError(null);
+    if (!authReady) {
       return;
     }
 
@@ -54,7 +51,7 @@ export function useRsvps(authReady: boolean, uid: string | null): UseRsvpsResult
     );
 
     return unsubscribe;
-  }, [authReady, uid]);
+  }, [authReady]);
 
   return { rsvpsByStaffId, loading, error };
 }

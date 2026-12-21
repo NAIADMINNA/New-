@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Download, LogIn, Printer, Utensils } from 'lucide-react';
+import { Download, Printer, Utensils } from 'lucide-react';
 import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -35,7 +35,7 @@ export function SummaryView({
   loadingRsvps,
   adminModeEnabled,
 }: SummaryViewProps) {
-  const { user, isAdmin, signingIn, signInWithGoogle } = useAuth();
+  const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
 
   const stats = useMemo(() => {
@@ -124,28 +124,6 @@ export function SummaryView({
           {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue} · รายชื่อทั้งหมด {EVENT_INFO.totalStaff} ท่าน
         </p>
       </div>
-
-      {!user && (
-        <div className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-slate-900">
-              เข้าสู่ระบบด้วย Google เพื่อดูสรุปยอดผู้เข้าร่วมงานแบบเรียลไทม์
-            </h2>
-            <p className="text-sm text-slate-600">
-              ข้อมูลสรุปยอดผู้เข้าร่วมงานและความต้องการด้านอาหารสำหรับร้านอาหารเพลินพอดีจะแสดงทันทีหลังเข้าสู่ระบบ
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            disabled={signingIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E11D48] via-[#EC4899] to-[#F97316] text-white text-sm font-medium shadow-sm shadow-rose-500/25 hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <LogIn className="w-4 h-4" aria-hidden="true" />
-            {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google'}
-          </button>
-        </div>
-      )}
 
       {/* Action Bar */}
       <div className="bg-white/80 backdrop-blur-md border border-white/80 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 no-print">

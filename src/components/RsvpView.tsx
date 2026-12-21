@@ -7,7 +7,6 @@ import {
   Edit3,
   ExternalLink,
   Lock,
-  LogIn,
   MapPin,
   Navigation,
   Search,
@@ -20,7 +19,11 @@ import {
 } from 'lucide-react';
 import { EVENT_INFO, STAFF_ROSTER, type StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
-import { deleteStaffRsvp, saveStaffRsvp } from '../lib/rsvpService';
+import {
+  deleteStaffRsvp,
+  getOrCreateGuestId,
+  saveStaffRsvp,
+} from '../lib/rsvpService';
 import {
   DIETARY_LABEL_MAP,
   DIETARY_OPTIONS,
@@ -54,8 +57,9 @@ export function RsvpView({
   onSelectStaff,
   adminModeEnabled,
 }: RsvpViewProps) {
-  const { user, isAdmin, signingIn, signInWithGoogle } = useAuth();
+  const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
+  const guestId = useMemo(() => getOrCreateGuestId(), []);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -123,17 +127,20 @@ export function RsvpView({
     [matchedStaff]
   );
 
+  const activeSubmitterUid = user?.uid ?? guestId;
+
   const mySubmittedStaff = useMemo(() => {
-    if (!user) return [];
     return STAFF_ROSTER.filter(
-      (staff) => rsvpsByStaffId[staff.id]?.submittedByUid === user.uid
+      (staff) => rsvpsByStaffId[staff.id]?.submittedByUid === activeSubmitterUid
     );
-  }, [user, rsvpsByStaffId]);
+  }, [activeSubmitterUid, rsvpsByStaffId]);
 
   const canEditSelected = useMemo(() => {
-    if (!user || !selectedStaff) return false;
+    if (!selectedStaff) return false;
     if (!selectedRsvp) return true;
-    return isAdminActive || selectedRsvp.submittedByUid === user.uid;
+    if (isAdminActive) return true;
+    if (selectedRsvp.submittedByUid.startsWith('guest_')) return true;
+    return Boolean(user && selectedRsvp.submittedByUid === user.uid);
   }, [user, selectedStaff, selectedRsvp, isAdminActive]);
 
   const handleChooseStaff = (staffId: string) => {
@@ -146,10 +153,6 @@ export function RsvpView({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStaff) return;
-    if (!user) {
-      await signInWithGoogle();
-      return;
-    }
     if (!canEditSelected) return;
 
     setSubmitting(true);
@@ -179,7 +182,7 @@ export function RsvpView({
       } else {
         setFeedback({
           type: 'error',
-          text: 'ไม่สามารถบันทึกข้อมูลได้ กรุณาตรวจสอบสิทธิ์บัญชี Google แล้วลองใหม่อีกครั้ง',
+          text: 'ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง',
         });
       }
     } finally {
@@ -210,7 +213,7 @@ export function RsvpView({
   };
 
   const showDigitalPass = Boolean(
-    user && selectedStaff && selectedRsvp && !isEditingPass
+    selectedStaff && selectedRsvp && !isEditingPass
   );
 
   return (
@@ -355,11 +358,7 @@ export function RsvpView({
                         </div>
 
                         <div className="shrink-0 text-right">
-                          {!user ? (
-                            <span className="text-xs font-medium text-[#E11D48] whitespace-nowrap">
-                              เลือกรายชื่อ
-                            </span>
-                          ) : !rsvp ? (
+                          {!rsvp ? (
                             <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap">
                               <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                               ยังไม่แจ้ง
@@ -482,27 +481,7 @@ export function RsvpView({
                   </div>
                 </div>
 
-                {!user ? (
-                  <div className="py-4 space-y-5">
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm text-slate-700">
-                      <div className="font-medium text-slate-900">
-                        ยืนยันตัวตนเพื่อลงชื่อเข้าร่วมงาน
-                      </div>
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        กรุณาเข้าสู่ระบบด้วยบัญชี Google เพื่อบันทึกความประสงค์และรับบัตรยืนยันเข้าร่วมงานเลี้ยงปีใหม่ 2570
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={signInWithGoogle}
-                      disabled={signingIn}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#E11D48] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors cursor-pointer"
-                    >
-                      <LogIn className="w-4 h-4" aria-hidden="true" />
-                      {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบด้วย Google เพื่อลงชื่อ'}
-                    </button>
-                  </div>
-                ) : showDigitalPass && selectedRsvp ? (
+                {showDigitalPass && selectedRsvp ? (
                   <div className="space-y-4 animate-gentle-in">
                     {selectedRsvp.status === 'attending' ? (
                       <div className="relative overflow-hidden rounded-2xl bg-[#1E1B4B] text-white p-5 border border-indigo-400/30 space-y-4">
@@ -837,7 +816,7 @@ export function RsvpView({
       </div>
 
       {/* User's Own Submitted RSVPs Strip */}
-      {user && mySubmittedStaff.length > 0 && (
+      {mySubmittedStaff.length > 0 && (
         <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
           <div className="px-5 py-4 border-b border-rose-100/80 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-900">
