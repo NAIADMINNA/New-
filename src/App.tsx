@@ -246,30 +246,29 @@ function MainAppContent() {
                   </div>
                 </div>
 
-                {/* RSVP Submission Closing Deadline Notice */}
+                {/* Prominent RSVP Submission Closing Deadline Callout */}
                 <div
-                  className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium ${
+                  className={`flex items-start gap-3 px-4 py-3.5 rounded-2xl border-l-4 shadow-lg ${
                     deadlineState.isRsvpClosed
-                      ? 'bg-rose-500/20 border-rose-300/40 text-[#FECDD3]'
-                      : 'bg-amber-400/15 border-amber-300/35 text-[#FEF08A]'
+                      ? 'bg-gradient-to-r from-[#E11D48]/95 via-[#BE123C]/90 to-[#9F1239]/85 border-[#FDE047] text-white shadow-rose-950/35'
+                      : 'bg-gradient-to-r from-[#F59E0B]/95 via-[#EA580C]/90 to-[#E11D48]/85 border-white text-white shadow-amber-950/30'
                   }`}
                 >
-                  <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  {deadlineState.isRsvpClosed ? (
-                    <span>
-                      ปิดรับคำตอบแล้ว · สิ้นสุดเมื่อ {deadlineState.deadlineShortThai}
-                    </span>
-                  ) : (
-                    <>
-                      <span>ปิดรับคำตอบภายใน {deadlineState.deadlineFullThai}</span>
-                      <span aria-hidden="true" className="text-white/45">
-                        ·
-                      </span>
-                      <span className="text-white/95 tabular-nums">
-                        {deadlineState.remainingLabel}
-                      </span>
-                    </>
-                  )}
+                  <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
+                    <Clock className="w-5 h-5 text-white" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-sm sm:text-base font-bold text-white leading-snug">
+                      ปิดรับคำตอบ วันที่ {deadlineState.deadlineDateTimeThai}
+                    </div>
+                    <div className="text-xs font-medium text-white/95 tabular-nums">
+                      {deadlineState.isRsvpClosed
+                        ? deadlineState.rsvpClosedManually
+                          ? 'ปิดรับชั่วคราวโดยผู้ดูแลระบบ'
+                          : 'ครบกำหนดระยะเวลาการตอบรับแล้ว'
+                        : deadlineState.remainingLabel}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Venue Quick Links: High-Contrast Google Maps & Facebook Page */}

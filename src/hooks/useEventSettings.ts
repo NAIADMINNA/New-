@@ -3,6 +3,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import {
   DEFAULT_RSVP_DEADLINE_ISO,
+  formatThaiDeadlineDateTime,
   formatThaiDeadlineFull,
   formatThaiDeadlineShort,
   type EventSettingsRecord,
@@ -13,6 +14,7 @@ export interface EventDeadlineState {
   rsvpDeadlineIso: string;
   rsvpClosedManually: boolean;
   deadlineFullThai: string;
+  deadlineDateTimeThai: string;
   deadlineShortThai: string;
   remainingLabel: string;
   isRsvpClosed: boolean;
@@ -94,9 +96,10 @@ export function useEventSettings(authReady: boolean): EventDeadlineState {
       rsvpDeadlineIso,
       rsvpClosedManually,
       deadlineFullThai: formatThaiDeadlineFull(rsvpDeadlineIso),
+      deadlineDateTimeThai: formatThaiDeadlineDateTime(rsvpDeadlineIso),
       deadlineShortThai: formatThaiDeadlineShort(rsvpDeadlineIso),
       remainingLabel: rsvpClosedManually
-        ? 'ปิดรับคำตอบชั่วคราวโดยผู้ดูแลระบบ'
+        ? 'ปิดรับชั่วคราวโดยผู้ดูแลระบบ'
         : formatRemainingTime(diffMs),
       isRsvpClosed,
       isPastDeadline,

@@ -70,6 +70,26 @@ export function formatThaiDeadlineFull(isoString: string): string {
   return `${datePart} เวลา ${timePart} น.`;
 }
 
+export function formatThaiDeadlineDateTime(isoString: string): string {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return '4 มกราคม 2570 เวลา 16:30 น.';
+  }
+  const datePart = new Intl.DateTimeFormat('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsed);
+  const timePart = new Intl.DateTimeFormat('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(parsed);
+  return `${datePart} เวลา ${timePart} น.`;
+}
+
 export function formatThaiDeadlineShort(isoString: string): string {
   const parsed = new Date(isoString);
   if (Number.isNaN(parsed.getTime())) {

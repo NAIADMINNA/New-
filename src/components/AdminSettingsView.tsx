@@ -276,7 +276,7 @@ export function AdminSettingsView({
               }`}
             >
               {deadlineState.isRsvpClosed
-                ? 'สถานะปัจจุบัน: ปิดรับคำตอบแล้ว'
+                ? `สถานะปัจจุบัน: ปิดรับคำตอบ วันที่ ${deadlineState.deadlineDateTimeThai}`
                 : `สถานะปัจจุบัน: เปิดรับคำตอบ (${deadlineState.remainingLabel})`}
             </span>
           </div>

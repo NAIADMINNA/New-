@@ -242,23 +242,39 @@ export function RsvpView({
             </div>
 
             <div
-              className={`px-3.5 py-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+              className={`px-4 py-3 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2.5 shadow-xs ${
                 deadlineState.isRsvpClosed
-                  ? 'bg-rose-50/90 border-rose-200 text-rose-800'
-                  : 'bg-amber-50/85 border-amber-200/80 text-amber-900'
+                  ? 'bg-rose-50 border-rose-400 text-rose-950'
+                  : 'bg-gradient-to-r from-amber-50 via-orange-50/90 to-rose-50/80 border-amber-400 text-slate-900'
               }`}
             >
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {deadlineState.isRsvpClosed
-                  ? `ปิดรับแจ้งความประสงค์แล้ว (สิ้นสุดเมื่อ ${deadlineState.deadlineShortThai})`
-                  : `กำหนดวันสิ้นสุดการรับคำตอบ: ${deadlineState.deadlineFullThai}`}
-              </span>
-              {!deadlineState.isRsvpClosed && (
-                <span className="font-mono font-medium text-amber-700 tabular-nums">
-                  {deadlineState.remainingLabel}
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                    deadlineState.isRsvpClosed
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-gradient-to-br from-[#F59E0B] to-[#E11D48] text-white'
+                  }`}
+                >
+                  <Clock className="w-4 h-4" aria-hidden="true" />
                 </span>
-              )}
+                <div>
+                  <div className="text-sm font-bold leading-snug">
+                    ปิดรับคำตอบ วันที่ {deadlineState.deadlineDateTimeThai}
+                  </div>
+                  <div
+                    className={`text-xs font-medium tabular-nums ${
+                      deadlineState.isRsvpClosed ? 'text-rose-700' : 'text-amber-800'
+                    }`}
+                  >
+                    {deadlineState.isRsvpClosed
+                      ? deadlineState.rsvpClosedManually
+                        ? 'ปิดรับชั่วคราวโดยผู้ดูแลระบบ'
+                        : 'ครบกำหนดระยะเวลาการตอบรับแล้ว'
+                      : deadlineState.remainingLabel}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="relative">
