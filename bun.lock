@@ -6,6 +6,10 @@
       "name": "react-example",
       "dependencies": {
         "@firebase/eslint-plugin-security-rules": "^0.0.2",
+        "@fontsource/anuphan": "^5.3.1",
+        "@fontsource/chonburi": "^5.3.1",
+        "@fontsource/ibm-plex-sans-thai": "^5.3.1",
+        "@fontsource/trirong": "^5.3.1",
         "@google/genai": "^2.4.0",
         "@tailwindcss/vite": "^4.3.3",
         "@vitejs/plugin-react": "^6.1.1",
@@ -193,6 +197,14 @@
     "@firebase/util": ["@firebase/util@1.15.4", "", { "dependencies": { "tslib": "^2.1.0" }, "hasInstallScript": true }, "sha512-gH8uzWK4Iar/utbiSDqYTaCFVI9rGDGgbGt6eebInKmobQ+jm5aWvDPsFG8YJ9aP+rk/gOYNWa7XFSTS1+aXbA=="],
 
     "@firebase/webchannel-wrapper": ["@firebase/webchannel-wrapper@1.0.7", "", {}, "sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ=="],
+
+    "@fontsource/anuphan": ["@fontsource/anuphan@5.3.1", "", {}, "sha512-6zNWG7Sh29zDA1tGo3iJ6/a9aN04MrmuU9FHDkrNhgrTxPhG+gl477pu1oA0eJnOUktRRjdRjUAP3t1LTgNMWg=="],
+
+    "@fontsource/chonburi": ["@fontsource/chonburi@5.3.1", "", {}, "sha512-WBM/e6oYUnr7l4ffqaPD4X81v7mIB7gISUdYLUDg3HPDBY2bWS200n+6yHFlgOxE3Hk5CWU1Tj3yVLzZtfR4Ig=="],
+
+    "@fontsource/ibm-plex-sans-thai": ["@fontsource/ibm-plex-sans-thai@5.3.1", "", {}, "sha512-mQhlrTl6FC1YYZQ/IpT2Kxk5s0qSW34wms3v+0bAz8WH5t2V/7QZadU1pgAKglJaAuejHMvpqvfOBBOkRsxZoA=="],
+
+    "@fontsource/trirong": ["@fontsource/trirong@5.3.1", "", {}, "sha512-hGMzk5GSkwysEtH7y77TFfBZrAwB8CGGSbBnUMGesWboM10X/NfViVhbkasDTNJzVpfad0XdlxZS/kSo8VisFA=="],
 
     "@google/genai": ["@google/genai@2.32.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"], "hasInstallScript": true }, "sha512-60c79uXpR0a47bmGqDxbXEBuQUalNmwo5mx5kqb91jIW4FoqpsLSt86DeVhRhtH5+s/16Wqxt3sXzFQn2U1OHQ=="],
 
