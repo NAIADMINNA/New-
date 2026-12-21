@@ -10,7 +10,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { STAFF_ROSTER } from '../data/staffRoster';
+import type { StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import { toggleStaffCheckIn } from '../lib/rsvpService';
 import {
@@ -34,6 +34,7 @@ export type StatusFilterValue =
   | 'checked_in';
 
 interface RosterCheckViewProps {
+  staffRoster: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   statusFilter: StatusFilterValue;
@@ -45,6 +46,7 @@ interface RosterCheckViewProps {
 const MAX_PUBLIC_RESULTS = 15;
 
 export function RosterCheckView({
+  staffRoster,
   rsvpsByStaffId,
   loadingRsvps,
   statusFilter,
@@ -65,7 +67,7 @@ export function RosterCheckView({
     let attending = 0;
     let notAttending = 0;
     let checkedIn = 0;
-    for (const staff of STAFF_ROSTER) {
+    for (const staff of staffRoster) {
       const rsvp = rsvpsByStaffId[staff.id];
       if (!rsvp) continue;
       if (rsvp.status === 'attending') {
@@ -76,13 +78,13 @@ export function RosterCheckView({
       }
     }
     return {
-      all: STAFF_ROSTER.length,
+      all: staffRoster.length,
       attending,
       notAttending,
-      pending: STAFF_ROSTER.length - attending - notAttending,
+      pending: staffRoster.length - attending - notAttending,
       checkedIn,
     };
-  }, [rsvpsByStaffId]);
+  }, [rsvpsByStaffId, staffRoster]);
 
   const searchValidation = useMemo(
     () => validateStaffSearchQuery(searchQuery),
@@ -95,7 +97,7 @@ export function RosterCheckView({
   const filteredStaff = useMemo(() => {
     if (!shouldDisplayRows) return [];
 
-    return STAFF_ROSTER.filter((staff) => {
+    return staffRoster.filter((staff) => {
       const rsvp = rsvpsByStaffId[staff.id];
 
       if (isAdminActive && adminShowAll && user) {
@@ -142,6 +144,7 @@ export function RosterCheckView({
     user,
     isAdminActive,
     adminShowAll,
+    staffRoster,
   ]);
 
   const displayedStaff = useMemo(() => {
@@ -202,9 +205,9 @@ export function RosterCheckView({
                   type="button"
                   onClick={() =>
                     downloadRosterCsv(
-                      adminShowAll ? filteredStaff : STAFF_ROSTER,
+                      adminShowAll ? filteredStaff : staffRoster,
                       rsvpsByStaffId,
-                      adminShowAll ? 'filtered' : 'all_177'
+                      adminShowAll ? 'filtered' : `all_${staffRoster.length}`
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"

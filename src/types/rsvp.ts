@@ -30,7 +30,8 @@ export interface RsvpRecord {
 export const RSVP_LIMITS = {
   EVENT_ID: 'ny2570' as const,
   STAFF_SEQ_MIN: 1,
-  STAFF_SEQ_MAX: 177,
+  STAFF_SEQ_MAX: 999,
+  EXTRA_STAFF_SEQ_MIN: 178,
   GROUP_CODE_MIN: 2,
   GROUP_CODE_MAX: 8,
   STAFF_NAME_MAX: 150,
@@ -40,7 +41,7 @@ export const RSVP_LIMITS = {
   SUBMITTED_BY_UID_MAX: 128,
   SUBMITTED_BY_NAME_MAX: 120,
   UID_PATTERN: /^[a-zA-Z0-9_\-]+$/,
-  STAFF_ID_PATTERN: /^staff_([1-9]|[1-9][0-9]|1[0-6][0-9]|17[0-7])$/,
+  STAFF_ID_PATTERN: /^staff_[1-9][0-9]{0,2}$/,
 } as const;
 
 export const DIETARY_OPTIONS: {

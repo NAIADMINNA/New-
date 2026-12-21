@@ -6,16 +6,20 @@ import {
   ClipboardCheck,
   Clock,
   Download,
+  LogOut,
   Printer,
   Search,
   ShieldCheck,
+  Trash2,
+  UserPlus,
   Utensils,
   X,
   XCircle,
 } from 'lucide-react';
-import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
+import { EVENT_INFO, type StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import { toggleStaffCheckIn } from '../lib/rsvpService';
+import { addExtraStaffMember, deleteExtraStaffMember } from '../lib/extraStaffService';
 import {
   buildBangkokDeadlineIso,
   extractBangkokDateAndTime,
@@ -39,23 +43,31 @@ import type { StatusFilterValue } from './RosterCheckView';
 import { PrintableRosterSheetModal } from './PrintableRosterSheetModal';
 
 interface AdminSettingsViewProps {
+  staffRoster: StaffMember[];
+  extraStaff: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   adminModeEnabled: boolean;
   onToggleAdminMode: (enabled: boolean) => void;
   onOpenStaffRsvp: (staffId: string) => void;
   deadlineState: EventDeadlineState;
+  onExtraStaffAdded: (member: StaffMember) => void;
+  onExtraStaffDeleted: (staffId: string) => void;
 }
 
 export function AdminSettingsView({
+  staffRoster,
+  extraStaff,
   rsvpsByStaffId,
   loadingRsvps,
   adminModeEnabled,
   onToggleAdminMode,
   onOpenStaffRsvp,
   deadlineState,
+  onExtraStaffAdded,
+  onExtraStaffDeleted,
 }: AdminSettingsViewProps) {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, signingIn, signInWithGoogle, signOutUser } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
@@ -64,6 +76,14 @@ export function AdminSettingsView({
   const [visibleRows, setVisibleRows] = useState(30);
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
+
+  const [newStaffName, setNewStaffName] = useState('');
+  const [addingStaff, setAddingStaff] = useState(false);
+  const [deletingStaffId, setDeletingStaffId] = useState<string | null>(null);
+  const [staffFeedback, setStaffFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const initialParts = extractBangkokDateAndTime(deadlineState.rsvpDeadlineIso);
   const [deadlineDate, setDeadlineDate] = useState(initialParts.dateValue);
@@ -94,7 +114,7 @@ export function AdminSettingsView({
       note: string;
     }[] = [];
 
-    for (const staff of STAFF_ROSTER) {
+    for (const staff of staffRoster) {
       const rsvp = rsvpsByStaffId[staff.id];
       if (!rsvp) continue;
       if (rsvp.status === 'attending') {
@@ -118,19 +138,19 @@ export function AdminSettingsView({
     }
 
     return {
-      all: STAFF_ROSTER.length,
+      all: staffRoster.length,
       attending,
       notAttending,
-      pending: STAFF_ROSTER.length - attending - notAttending,
+      pending: staffRoster.length - attending - notAttending,
       checkedIn,
       attendingStaffList,
       specialDietaryList,
     };
-  }, [rsvpsByStaffId]);
+  }, [rsvpsByStaffId, staffRoster]);
 
   const filteredStaff = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return STAFF_ROSTER.filter((staff) => {
+    return staffRoster.filter((staff) => {
       const rsvp = rsvpsByStaffId[staff.id];
 
       if (statusFilter === 'attending' && rsvp?.status !== 'attending') return false;
@@ -157,7 +177,7 @@ export function AdminSettingsView({
       const coreName = stripThaiPrefix(staff.fullName).toLowerCase();
       return coreName.includes(q) || staff.fullName.toLowerCase().includes(q);
     });
-  }, [searchQuery, statusFilter, dietaryFilter, rsvpsByStaffId]);
+  }, [searchQuery, statusFilter, dietaryFilter, rsvpsByStaffId, staffRoster]);
 
   const handleToggleCheckIn = async (staffId: string, current: boolean) => {
     if (!isAdmin) return;
@@ -201,12 +221,103 @@ export function AdminSettingsView({
     }
   };
 
-  if (!user || !isAdmin) {
+  const handleAddStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !isAdmin) return;
+    setAddingStaff(true);
+    setStaffFeedback(null);
+    try {
+      const created = await addExtraStaffMember(newStaffName, staffRoster, user);
+      onExtraStaffAdded(created);
+      setNewStaffName('');
+      setStaffFeedback({
+        type: 'success',
+        text: `เพิ่มรายชื่อ "${created.fullName}" (ลำดับที่ ${String(created.seq).padStart(3, '0')}) เรียบร้อยแล้ว`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setStaffFeedback({
+        type: 'error',
+        text:
+          msg && !msg.startsWith('{')
+            ? msg
+            : 'ไม่สามารถเพิ่มรายชื่อเจ้าหน้าที่ได้ กรุณาลองใหม่อีกครั้ง',
+      });
+    } finally {
+      setAddingStaff(false);
+    }
+  };
+
+  const handleDeleteExtraStaff = async (member: StaffMember) => {
+    if (!user || !isAdmin) return;
+    setDeletingStaffId(member.id);
+    setStaffFeedback(null);
+    try {
+      await deleteExtraStaffMember(member.id);
+      onExtraStaffDeleted(member.id);
+      setStaffFeedback({
+        type: 'success',
+        text: `ลบรายชื่อ "${member.fullName}" เรียบร้อยแล้ว`,
+      });
+    } catch {
+      setStaffFeedback({
+        type: 'error',
+        text: 'ไม่สามารถลบรายชื่อเพิ่มเติมได้ กรุณาลองใหม่อีกครั้ง',
+      });
+    } finally {
+      setDeletingStaffId(null);
+    }
+  };
+
+  if (!user) {
     return (
-      <div className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl p-8 text-center">
-        <p className="text-sm text-slate-600">
-          เมนูนี้สงวนสิทธิ์สำหรับผู้ดูแลระบบเท่านั้น
-        </p>
+      <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-md border border-white/85 shadow-lg rounded-3xl p-8 text-center space-y-5 animate-gentle-in">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-50 text-brand flex items-center justify-center">
+          <ShieldCheck className="w-7 h-7" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900">
+            เมนูตั้งค่าสำหรับผู้ดูแลระบบ
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            กรุณาเข้าสู่ระบบด้วยบัญชี Google ของผู้ดูแลระบบ เพื่อจัดการรายชื่อเจ้าหน้าที่ กำหนดวันปิดรับคำตอบ เช็กอินหน้างาน และพิมพ์ใบรายชื่อ
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={signInWithGoogle}
+          disabled={signingIn}
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brandstrong transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+        >
+          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+          {signingIn ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบผู้ดูแลด้วย Google'}
+        </button>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-md border border-white/85 shadow-lg rounded-3xl p-8 text-center space-y-4 animate-gentle-in">
+        <div className="mx-auto w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-base font-bold text-slate-900">
+            เมนูนี้สงวนสิทธิ์สำหรับผู้ดูแลระบบเท่านั้น
+          </h2>
+          <p className="text-xs text-slate-600">
+            บัญชีที่เข้าสู่ระบบอยู่ ({user.email}) ไม่มีสิทธิ์ผู้ดูแลระบบ
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={signOutUser}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+          ออกจากระบบเพื่อเปลี่ยนบัญชี
+        </button>
       </div>
     );
   }
@@ -217,7 +328,7 @@ export function AdminSettingsView({
       <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden no-print">
         <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-rose-50 text-brand flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
@@ -225,7 +336,7 @@ export function AdminSettingsView({
                 ตั้งค่าและโหมดผู้ดูแลระบบ
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                บัญชีผู้ดูแล: {user.email} · จัดการรายชื่อทั้งหมด 177 ท่าน เช็กอินหน้างาน และส่งออกไฟล์สรุปสำหรับ{EVENT_INFO.venue}
+                บัญชีผู้ดูแล: {user.email} · จัดการรายชื่อทั้งหมด {staffRoster.length} ท่าน เช็กอินหน้างาน และส่งออกไฟล์สรุปสำหรับ{EVENT_INFO.venue}
               </p>
             </div>
           </div>
@@ -376,6 +487,90 @@ export function AdminSettingsView({
           )}
         </form>
 
+        {/* Add Extra Staff Member Section */}
+        <div className="px-5 sm:px-6 py-4 border-t border-rose-100/70 bg-white/60 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                เพิ่มรายชื่อเจ้าหน้าที่ใหม่
+              </h3>
+            </div>
+            <span className="text-xs text-slate-500 tabular-nums">
+              รายชื่อในระบบ {staffRoster.length} ท่าน (เพิ่มเติม {extraStaff.length} ท่าน)
+            </span>
+          </div>
+
+          <form onSubmit={handleAddStaff} className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              value={newStaffName}
+              onChange={(e) => setNewStaffName(e.target.value)}
+              placeholder="กรอกคำนำหน้า ชื่อ-นามสกุล เช่น นางสาวสมหญิง ใจดี"
+              aria-label="ชื่อ-นามสกุลเจ้าหน้าที่ที่ต้องการเพิ่ม"
+              maxLength={150}
+              className="flex-1 h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+            <button
+              type="submit"
+              disabled={addingStaff || newStaffName.trim().length < 2}
+              className="h-10 px-4 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brandstrong transition-colors disabled:opacity-55 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5"
+            >
+              <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              {addingStaff ? 'กำลังเพิ่ม...' : 'เพิ่มรายชื่อ'}
+            </button>
+          </form>
+
+          {staffFeedback && (
+            <div
+              role="status"
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                staffFeedback.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border border-rose-200'
+              }`}
+            >
+              {staffFeedback.type === 'success' ? (
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{staffFeedback.text}</span>
+            </div>
+          )}
+
+          {extraStaff.length > 0 && (
+            <div className="pt-1 space-y-1.5">
+              <div className="text-[11px] font-medium text-slate-500">
+                รายชื่อที่เพิ่มเข้ามาใหม่
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {extraStaff.map((member) => (
+                  <div
+                    key={member.id}
+                    className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
+                  >
+                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      #{String(member.seq).padStart(3, '0')}
+                    </span>
+                    <span className="font-medium">{member.fullName}</span>
+                    <button
+                      type="button"
+                      disabled={deletingStaffId === member.id}
+                      onClick={() => handleDeleteExtraStaff(member)}
+                      title={`ลบรายชื่อ ${member.fullName}`}
+                      aria-label={`ลบรายชื่อ ${member.fullName}`}
+                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Export & Print Toolbar */}
         <div className="px-5 sm:px-6 py-4 bg-slate-50/70 border-t border-rose-100/70 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-medium text-slate-600 tabular-nums">
@@ -395,11 +590,13 @@ export function AdminSettingsView({
             </button>
             <button
               type="button"
-              onClick={() => downloadRosterCsv(STAFF_ROSTER, rsvpsByStaffId, 'all_177')}
+              onClick={() =>
+                downloadRosterCsv(staffRoster, rsvpsByStaffId, `all_${staffRoster.length}`)
+              }
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
-              ทั้งหมด 177 ท่าน (CSV)
+              ทั้งหมด {staffRoster.length} ท่าน (CSV)
             </button>
             <button
               type="button"
@@ -755,6 +952,7 @@ export function AdminSettingsView({
         open={showPrintSheet}
         onClose={() => setShowPrintSheet(false)}
         rsvpsByStaffId={rsvpsByStaffId}
+        staffRoster={staffRoster}
         initialScope={summary.attending > 0 ? 'attending' : 'all'}
         filteredStaff={filteredStaff}
       />

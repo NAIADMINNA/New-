@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import {
   DEFAULT_RSVP_DEADLINE_ISO,
@@ -9,6 +9,54 @@ import {
   type EventSettingsRecord,
 } from '../lib/settingsService';
 import { RSVP_LIMITS } from '../types/rsvp';
+
+const SETTINGS_CACHE_KEY = 'ny2570_settings_cache_v1';
+const SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache for non-admin reads
+
+interface CachedSettingsPayload {
+  savedAt: number;
+  rsvpDeadlineIso: string;
+  rsvpClosedManually: boolean;
+}
+
+function readSettingsCache(): {
+  rsvpDeadlineIso: string;
+  rsvpClosedManually: boolean;
+  isFresh: boolean;
+} | null {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedSettingsPayload;
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      typeof parsed.rsvpDeadlineIso !== 'string'
+    ) {
+      return null;
+    }
+    return {
+      rsvpDeadlineIso: parsed.rsvpDeadlineIso,
+      rsvpClosedManually: Boolean(parsed.rsvpClosedManually),
+      isFresh: Date.now() - parsed.savedAt < SETTINGS_CACHE_TTL_MS,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeSettingsCache(rsvpDeadlineIso: string, rsvpClosedManually: boolean): void {
+  try {
+    const payload: CachedSettingsPayload = {
+      savedAt: Date.now(),
+      rsvpDeadlineIso,
+      rsvpClosedManually,
+    };
+    window.localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export interface EventDeadlineState {
   rsvpDeadlineIso: string;
@@ -42,7 +90,10 @@ function formatRemainingTime(diffMs: number): string {
   return `เหลือเวลาอีก ${Math.max(1, minutes)} นาที`;
 }
 
-export function useEventSettings(authReady: boolean): EventDeadlineState {
+export function useEventSettings(
+  authReady: boolean,
+  realtimeEnabled = false
+): EventDeadlineState {
   const [rsvpDeadlineIso, setRsvpDeadlineIso] = useState<string>(DEFAULT_RSVP_DEADLINE_ISO);
   const [rsvpClosedManually, setRsvpClosedManually] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -59,29 +110,69 @@ export function useEventSettings(authReady: boolean): EventDeadlineState {
     if (!authReady) return;
 
     const docRef = doc(db, 'settings', RSVP_LIMITS.EVENT_ID);
-    const unsubscribe = onSnapshot(
-      docRef,
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as Partial<EventSettingsRecord>;
-          if (typeof data.rsvpDeadlineIso === 'string' && data.rsvpDeadlineIso.length >= 16) {
-            setRsvpDeadlineIso(data.rsvpDeadlineIso);
+
+    const applySnapshotData = (exists: boolean, rawData?: Partial<EventSettingsRecord>) => {
+      const nextIso =
+        exists &&
+        typeof rawData?.rsvpDeadlineIso === 'string' &&
+        rawData.rsvpDeadlineIso.length >= 16
+          ? rawData.rsvpDeadlineIso
+          : DEFAULT_RSVP_DEADLINE_ISO;
+      const nextManualClosed = exists ? Boolean(rawData?.rsvpClosedManually) : false;
+
+      setRsvpDeadlineIso(nextIso);
+      setRsvpClosedManually(nextManualClosed);
+      writeSettingsCache(nextIso, nextManualClosed);
+      setLoading(false);
+    };
+
+    // Admin mode: keep live listener so deadline changes reflect immediately
+    if (realtimeEnabled) {
+      const unsubscribe = onSnapshot(
+        docRef,
+        (snap) => {
+          applySnapshotData(snap.exists(), snap.data() as Partial<EventSettingsRecord> | undefined);
+        },
+        () => {
+          const cached = readSettingsCache();
+          if (cached) {
+            setRsvpDeadlineIso(cached.rsvpDeadlineIso);
+            setRsvpClosedManually(cached.rsvpClosedManually);
           }
-          setRsvpClosedManually(Boolean(data.rsvpClosedManually));
-        } else {
-          setRsvpDeadlineIso(DEFAULT_RSVP_DEADLINE_ISO);
-          setRsvpClosedManually(false);
+          setLoading(false);
+        }
+      );
+      return unsubscribe;
+    }
+
+    // Guest mode: serve fresh client cache or perform a single one-time getDoc
+    const cached = readSettingsCache();
+    if (cached?.isFresh) {
+      setRsvpDeadlineIso(cached.rsvpDeadlineIso);
+      setRsvpClosedManually(cached.rsvpClosedManually);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    getDoc(docRef)
+      .then((snap) => {
+        if (cancelled) return;
+        applySnapshotData(snap.exists(), snap.data() as Partial<EventSettingsRecord> | undefined);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        if (cached) {
+          setRsvpDeadlineIso(cached.rsvpDeadlineIso);
+          setRsvpClosedManually(cached.rsvpClosedManually);
         }
         setLoading(false);
-      },
-      () => {
-        // Fallback gracefully to default deadline if settings doc is unreachable
-        setLoading(false);
-      }
-    );
+      });
 
-    return unsubscribe;
-  }, [authReady]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, realtimeEnabled]);
 
   return useMemo(() => {
     const deadlineMs = new Date(rsvpDeadlineIso).getTime();
@@ -99,7 +190,7 @@ export function useEventSettings(authReady: boolean): EventDeadlineState {
       deadlineDateTimeThai: formatThaiDeadlineDateTime(rsvpDeadlineIso),
       deadlineShortThai: formatThaiDeadlineShort(rsvpDeadlineIso),
       remainingLabel: rsvpClosedManually
-        ? 'ปิดรับชั่วคราวโดยผู้ดูแลระบบ'
+        ? ''
         : formatRemainingTime(diffMs),
       isRsvpClosed,
       isPastDeadline,

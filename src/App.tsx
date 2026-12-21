@@ -19,9 +19,10 @@ import { RosterCheckView, type StatusFilterValue } from './components/RosterChec
 import { SummaryView } from './components/SummaryView';
 import { AdminSettingsView } from './components/AdminSettingsView';
 import { AdminNotificationCenter } from './components/AdminNotificationCenter';
-import { EVENT_INFO, STAFF_ROSTER } from './data/staffRoster';
+import { EVENT_INFO } from './data/staffRoster';
 import { useRsvps } from './hooks/useRsvps';
 import { useEventSettings } from './hooks/useEventSettings';
+import { useExtraStaff } from './hooks/useExtraStaff';
 
 type ActiveTab = 'rsvp' | 'roster' | 'summary' | 'settings';
 
@@ -41,8 +42,17 @@ function MainAppContent() {
     signOutUser,
     clearAuthError,
   } = useAuth();
-  const { rsvpsByStaffId, loading, error } = useRsvps(authReady);
-  const deadlineState = useEventSettings(authReady);
+  const { rsvpsByStaffId, loading, error, upsertLocalRsvp, removeLocalRsvp } = useRsvps(
+    authReady,
+    isAdmin
+  );
+  const deadlineState = useEventSettings(authReady, isAdmin);
+  const {
+    extraStaff,
+    allStaff,
+    addLocalExtraStaff,
+    removeLocalExtraStaff,
+  } = useExtraStaff(authReady, isAdmin);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(tabFromHash);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
@@ -66,7 +76,6 @@ function MainAppContent() {
     if (!authReady) return;
     if (!user || !isAdmin) {
       setAdminModeEnabled(false);
-      setActiveTab((prev) => (prev === 'settings' ? 'rsvp' : prev));
     }
   }, [authReady, user, isAdmin]);
 
@@ -74,10 +83,12 @@ function MainAppContent() {
     throw error;
   }
 
+  const totalStaffCount = allStaff.length;
+
   const quickSummary = useMemo(() => {
     let attending = 0;
     let notAttending = 0;
-    for (const staff of STAFF_ROSTER) {
+    for (const staff of allStaff) {
       const rsvp = rsvpsByStaffId[staff.id];
       if (!rsvp) continue;
       if (rsvp.status === 'attending') attending++;
@@ -87,11 +98,11 @@ function MainAppContent() {
     return {
       attending,
       notAttending,
-      pending: STAFF_ROSTER.length - responded,
+      pending: totalStaffCount - responded,
       responded,
-      respondedPct: Math.round((responded / STAFF_ROSTER.length) * 100),
+      respondedPct: totalStaffCount > 0 ? Math.round((responded / totalStaffCount) * 100) : 0,
     };
-  }, [rsvpsByStaffId]);
+  }, [rsvpsByStaffId, allStaff, totalStaffCount]);
 
   const handleOpenStaffRsvp = (staffId: string, enableAdminEdit = false) => {
     if (enableAdminEdit && isAdmin) {
@@ -101,17 +112,16 @@ function MainAppContent() {
     goToTab('rsvp');
   };
 
-  const navItems = useMemo(() => {
-    const base: { id: ActiveTab; label: string; short: string; Icon: typeof PenLine }[] = [
-      { id: 'rsvp', label: 'ลงชื่อเข้าร่วมงาน', short: 'ลงชื่อ', Icon: PenLine },
-      { id: 'roster', label: 'ตรวจสอบรายชื่อ', short: 'ตรวจสอบ', Icon: Search },
-      { id: 'summary', label: 'สรุปยอดและรายงาน', short: 'สรุปยอด', Icon: ChartPie },
-    ];
-    if (user && isAdmin) {
-      base.push({ id: 'settings', label: 'ตั้งค่า', short: 'ตั้งค่า', Icon: Settings });
-    }
-    return base;
-  }, [user, isAdmin]);
+  const navItems = useMemo(
+    () =>
+      [
+        { id: 'rsvp', label: 'ลงชื่อเข้าร่วมงาน', short: 'ลงชื่อ', Icon: PenLine },
+        { id: 'roster', label: 'ตรวจสอบรายชื่อ', short: 'ตรวจสอบ', Icon: Search },
+        { id: 'summary', label: 'สรุปยอดและรายงาน', short: 'สรุปยอด', Icon: ChartPie },
+        { id: 'settings', label: 'ตั้งค่า', short: 'ตั้งค่า', Icon: Settings },
+      ] as { id: ActiveTab; label: string; short: string; Icon: typeof PenLine }[],
+    []
+  );
 
   const statsPanel = (
     <>
@@ -123,17 +133,17 @@ function MainAppContent() {
           <span className="font-semibold text-goldlight tabular-nums">
             {loading
               ? '—'
-              : `${quickSummary.responded} / ${EVENT_INFO.totalStaff} ท่าน (${quickSummary.respondedPct}%)`}
+              : `${quickSummary.responded} / ${totalStaffCount} ท่าน (${quickSummary.respondedPct}%)`}
           </span>
         </div>
         <div className="h-2.5 w-full bg-white/15 rounded-full overflow-hidden flex">
           <div
             className="h-full bg-gradient-to-r from-[#34D399] to-[#2DD4BF] transition-all duration-500"
-            style={{ width: `${(quickSummary.attending / EVENT_INFO.totalStaff) * 100}%` }}
+            style={{ width: `${(quickSummary.attending / totalStaffCount) * 100}%` }}
           />
           <div
             className="h-full bg-gradient-to-r from-[#FB7185] to-[#F43F5E] transition-all duration-500"
-            style={{ width: `${(quickSummary.notAttending / EVENT_INFO.totalStaff) * 100}%` }}
+            style={{ width: `${(quickSummary.notAttending / totalStaffCount) * 100}%` }}
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs tabular-nums">
@@ -254,17 +264,21 @@ function MainAppContent() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 print-full">
         {activeTab === 'rsvp' && (
           <RsvpView
+            staffRoster={allStaff}
             rsvpsByStaffId={rsvpsByStaffId}
             loadingRsvps={loading}
             selectedStaffId={selectedStaffId}
             onSelectStaff={setSelectedStaffId}
             adminModeEnabled={adminModeEnabled}
             deadlineState={deadlineState}
+            onRsvpSaved={upsertLocalRsvp}
+            onRsvpDeleted={removeLocalRsvp}
           />
         )}
 
         {activeTab === 'roster' && (
           <RosterCheckView
+            staffRoster={allStaff}
             rsvpsByStaffId={rsvpsByStaffId}
             loadingRsvps={loading}
             statusFilter={rosterStatusFilter}
@@ -276,20 +290,25 @@ function MainAppContent() {
 
         {activeTab === 'summary' && (
           <SummaryView
+            staffRoster={allStaff}
             rsvpsByStaffId={rsvpsByStaffId}
             loadingRsvps={loading}
             adminModeEnabled={adminModeEnabled}
           />
         )}
 
-        {activeTab === 'settings' && user && isAdmin && (
+        {activeTab === 'settings' && (
           <AdminSettingsView
+            staffRoster={allStaff}
+            extraStaff={extraStaff}
             rsvpsByStaffId={rsvpsByStaffId}
             loadingRsvps={loading}
             adminModeEnabled={adminModeEnabled}
             onToggleAdminMode={setAdminModeEnabled}
             onOpenStaffRsvp={(id) => handleOpenStaffRsvp(id, true)}
             deadlineState={deadlineState}
+            onExtraStaffAdded={addLocalExtraStaff}
+            onExtraStaffDeleted={removeLocalExtraStaff}
           />
         )}
       </main>

@@ -25,9 +25,13 @@ export function Hero({ deadline, children }: { deadline: EventDeadlineState; chi
             <span>{EVENT_INFO.venue}<small>แตะเพื่อดูแผนที่ <Navigation aria-hidden="true" /></small></span>
           </a>
         </div>
-        <p className="hero-deadline">
-          <span>{deadline.isRsvpClosed ? 'ปิดรับคำตอบแล้ว' : `ตอบรับภายใน ${deadline.deadlineDateTimeThai}`}</span>
-          {!deadline.isRsvpClosed && <small>{deadline.remainingLabel}</small>}
+        <p className={`hero-deadline${deadline.isRsvpClosed ? ' is-closed' : ''}`}>
+          <span>ปิดรับคำตอบ วันที่ {deadline.deadlineDateTimeThai}</span>
+          {!deadline.isRsvpClosed ? (
+            <small>{deadline.remainingLabel}</small>
+          ) : deadline.isPastDeadline ? (
+            <small>ครบกำหนดระยะเวลาการตอบรับแล้ว</small>
+          ) : null}
         </p>
         <a className="hero-page" href={EVENT_INFO.facebookUrl} target="_blank" rel="noopener noreferrer">
           ดูเพจร้านอาหาร

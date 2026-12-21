@@ -19,11 +19,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { EVENT_INFO, STAFF_ROSTER, type StaffMember } from '../data/staffRoster';
+import { EVENT_INFO, type StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import {
   deleteStaffRsvp,
-  getOrCreateGuestId,
   saveStaffRsvp,
 } from '../lib/rsvpService';
 import {
@@ -45,27 +44,32 @@ import {
 import type { EventDeadlineState } from '../hooks/useEventSettings';
 
 interface RsvpViewProps {
+  staffRoster: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   selectedStaffId: string | null;
   onSelectStaff: (staffId: string | null) => void;
   adminModeEnabled: boolean;
   deadlineState: EventDeadlineState;
+  onRsvpSaved?: (staffId: string, record: RsvpRecord) => void;
+  onRsvpDeleted?: (staffId: string) => void;
 }
 
 const MAX_VISIBLE_RESULTS = 10;
 
 export function RsvpView({
+  staffRoster,
   rsvpsByStaffId,
   loadingRsvps,
   selectedStaffId,
   onSelectStaff,
   adminModeEnabled,
   deadlineState,
+  onRsvpSaved,
+  onRsvpDeleted,
 }: RsvpViewProps) {
   const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
-  const guestId = useMemo(() => getOrCreateGuestId(), []);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -88,8 +92,8 @@ export function RsvpView({
 
   const selectedStaff: StaffMember | null = useMemo(() => {
     if (!selectedStaffId) return null;
-    return STAFF_ROSTER.find((s) => s.id === selectedStaffId) ?? null;
-  }, [selectedStaffId]);
+    return staffRoster.find((s) => s.id === selectedStaffId) ?? null;
+  }, [selectedStaffId, staffRoster]);
 
   const selectedRsvp: RsvpRecord | undefined = selectedStaff
     ? rsvpsByStaffId[selectedStaff.id]
@@ -138,29 +142,21 @@ export function RsvpView({
   const matchedStaff = useMemo(() => {
     if (!searchValidation.canSearch) return [];
     if (searchValidation.isNumeric) {
-      return STAFF_ROSTER.filter((s) => String(s.seq) === searchValidation.normalized);
+      return staffRoster.filter((s) => String(s.seq) === searchValidation.normalized);
     }
-    return STAFF_ROSTER.filter((staff) => {
+    return staffRoster.filter((staff) => {
       const coreName = stripThaiPrefix(staff.fullName).toLowerCase();
       return (
         coreName.includes(searchValidation.normalized) ||
         staff.fullName.toLowerCase().includes(searchValidation.normalized)
       );
     });
-  }, [searchValidation]);
+  }, [searchValidation, staffRoster]);
 
   const visibleMatches = useMemo(
     () => matchedStaff.slice(0, MAX_VISIBLE_RESULTS),
     [matchedStaff]
   );
-
-  const activeSubmitterUid = user?.uid ?? guestId;
-
-  const mySubmittedStaff = useMemo(() => {
-    return STAFF_ROSTER.filter(
-      (staff) => rsvpsByStaffId[staff.id]?.submittedByUid === activeSubmitterUid
-    );
-  }, [activeSubmitterUid, rsvpsByStaffId]);
 
   const isLockedByDeadline = deadlineState.isRsvpClosed && !isAdminActive;
 
@@ -190,12 +186,13 @@ export function RsvpView({
     setSubmitting(true);
     setFeedback(null);
     try {
-      await saveStaffRsvp(
+      const savedRecord = await saveStaffRsvp(
         selectedStaff,
         { status, dietary, note },
         user,
         selectedRsvp
       );
+      onRsvpSaved?.(selectedStaff.id, savedRecord);
       setIsEditingPass(false);
       setFeedback({
         type: 'success',
@@ -228,6 +225,7 @@ export function RsvpView({
     setFeedback(null);
     try {
       await deleteStaffRsvp(selectedStaff.id);
+      onRsvpDeleted?.(selectedStaff.id);
       setConfirmDelete(false);
       setIsEditingPass(true);
       setFeedback({
@@ -269,13 +267,6 @@ export function RsvpView({
                 </p>
               </div>
             </div>
-
-            {deadlineState.isRsvpClosed && (
-              <p className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-sm font-medium text-rose-900">
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                ปิดรับคำตอบแล้ว ยังค้นหาเพื่อดูสถานะได้
-              </p>
-            )}
 
             <div className="relative">
               <Search
@@ -885,52 +876,6 @@ export function RsvpView({
           )}
         </section>
       </div>
-
-      {/* User's Own Submitted RSVPs Strip */}
-      {mySubmittedStaff.length > 0 && (
-        <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-rose-100/80 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              รายการที่คุณได้ลงชื่อไว้ ({mySubmittedStaff.length} รายการ)
-            </h3>
-            <span className="text-xs text-slate-500">คลิกที่รายชื่อเพื่อดูบัตรยืนยัน</span>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {mySubmittedStaff.map((staff) => {
-              const rsvp = rsvpsByStaffId[staff.id];
-              return (
-                <button
-                  key={staff.id}
-                  type="button"
-                  onClick={() => handleChooseStaff(staff.id)}
-                  className="w-full text-left px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="font-mono text-xs text-slate-400 tabular-nums">
-                      {String(staff.seq).padStart(3, '0')}
-                    </span>
-                    <span className="text-sm font-medium text-slate-900">
-                      {staff.fullName}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs">
-                    {rsvp.status === 'attending' ? (
-                      <span className="text-emerald-600 font-medium">
-                        เข้าร่วมงาน · {DIETARY_LABEL_MAP[rsvp.dietary]}
-                      </span>
-                    ) : (
-                      <span className="text-rose-600 font-medium">ไม่สะดวกเข้าร่วม</span>
-                    )}
-                    <span className="text-slate-400 tabular-nums">
-                      {formatThaiTimestamp(rsvp.updatedAt)}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

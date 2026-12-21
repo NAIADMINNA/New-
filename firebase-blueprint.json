@@ -13,7 +13,7 @@
         },
         "staffSeq": {
           "type": "integer",
-          "description": "Sequence number from the official 177-person staff roster (1-177)."
+          "description": "Sequence number from the official or admin-extended staff roster (1-999)."
         },
         "staffName": {
           "type": "string",
@@ -177,12 +177,58 @@
         "updatedByUid",
         "updatedAt"
       ]
+    },
+    "ExtraStaffRecord": {
+      "title": "ExtraStaffRecord",
+      "description": "Additional staff member added by an administrator beyond the built-in 177-person roster.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "enum": ["ny2570"],
+          "maxLength": 20,
+          "description": "Event identifier."
+        },
+        "staffSeq": {
+          "type": "integer",
+          "description": "Assigned sequence number starting from 178 up to 999."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Full Thai name of the added staff member."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who added this staff member."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the staff member was added."
+        }
+      },
+      "required": [
+        "eventId",
+        "staffSeq",
+        "fullName",
+        "addedByUid",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
     "/rsvps/{staffId}": {
       "schema": { "$ref": "#/entities/RsvpRecord" },
-      "description": "RSVP records keyed by staffId (staff_1 through staff_177)."
+      "description": "RSVP records keyed by staffId (staff_1 through staff_999)."
+    },
+    "/extraStaff/{staffId}": {
+      "schema": { "$ref": "#/entities/ExtraStaffRecord" },
+      "description": "Admin-added extra staff records keyed by staffId (staff_178 through staff_999)."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

@@ -5,60 +5,18 @@
   --font-sans: "Anuphan", system-ui, sans-serif;
   --font-mono: "Anuphan", ui-monospace, monospace;
 
-  --color-brand: #14513f;
-  --color-brandstrong: #0d3a2d;
-  --color-brand2: #14513f;
-  --color-deep: #0b2c24;
-  --color-ivory: #fbfaf5;
-  --color-gold: #b8943f;
-  --color-goldlight: #ecd48f;
-  --color-mint: #cfe0d9;
+  --color-brand: #c81e4b;
+  --color-brandstrong: #9f1239;
+  --color-brand2: #ea580c;
+  --color-deep: #1e1342;
+  --color-ivory: #fffdf8;
+  --color-gold: #d4a138;
+  --color-goldlight: #fde08d;
+  --color-mint: #5eead4;
 
-  /* decorative accents all share the brand green */
-  --color-indigo-50: #eef5f2;
-  --color-indigo-100: #dbeae4;
-  --color-indigo-200: #bcd6cc;
-  --color-indigo-300: #92bbac;
-  --color-indigo-400: #5f9783;
-  --color-indigo-500: #2f7560;
-  --color-indigo-600: #14513f;
-  --color-indigo-700: #104233;
-  --color-indigo-800: #0d3529;
-  --color-indigo-900: #0b2c24;
-  --color-sky-50: #eef5f2;
-  --color-sky-100: #dbeae4;
-  --color-sky-200: #bcd6cc;
-  --color-sky-300: #92bbac;
-  --color-sky-400: #5f9783;
-  --color-sky-500: #2f7560;
-  --color-sky-600: #14513f;
-  --color-sky-700: #104233;
-  --color-sky-800: #0d3529;
-  --color-sky-900: #0b2c24;
-  --color-violet-50: #eef5f2;
-  --color-violet-100: #dbeae4;
-  --color-violet-200: #bcd6cc;
-  --color-violet-300: #92bbac;
-  --color-violet-400: #5f9783;
-  --color-violet-500: #2f7560;
-  --color-violet-600: #14513f;
-  --color-violet-700: #104233;
-  --color-violet-800: #0d3529;
-  --color-violet-900: #0b2c24;
-  --color-teal-50: #eef5f2;
-  --color-teal-100: #dbeae4;
-  --color-teal-200: #bcd6cc;
-  --color-teal-300: #92bbac;
-  --color-teal-400: #5f9783;
-  --color-teal-500: #2f7560;
-  --color-teal-600: #14513f;
-  --color-teal-700: #104233;
-  --color-teal-800: #0d3529;
-  --color-teal-900: #0b2c24;
-
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.625rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
 }
 
 @layer base {

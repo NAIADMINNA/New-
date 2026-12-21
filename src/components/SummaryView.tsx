@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Download, FileSpreadsheet, Printer, Utensils } from 'lucide-react';
-import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
+import { EVENT_INFO, type StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import {
   DIETARY_LABEL_MAP,
@@ -12,6 +12,7 @@ import { downloadRosterCsv } from '../utils/exportCsv';
 import { PrintableRosterSheetModal } from './PrintableRosterSheetModal';
 
 interface SummaryViewProps {
+  staffRoster: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   adminModeEnabled: boolean;
@@ -32,6 +33,7 @@ function formatPercent(count: number, total: number): string {
 }
 
 export function SummaryView({
+  staffRoster,
   rsvpsByStaffId,
   loadingRsvps,
   adminModeEnabled,
@@ -41,7 +43,7 @@ export function SummaryView({
   const [showPrintSheet, setShowPrintSheet] = useState(false);
 
   const stats = useMemo(() => {
-    const total = STAFF_ROSTER.length;
+    const total = staffRoster.length;
     let attending = 0;
     let notAttending = 0;
     let checkedIn = 0;
@@ -64,7 +66,7 @@ export function SummaryView({
 
     const attendingStaffList = [];
 
-    for (const staff of STAFF_ROSTER) {
+    for (const staff of staffRoster) {
       const rsvp = rsvpsByStaffId[staff.id];
       if (!rsvp) continue;
 
@@ -104,7 +106,7 @@ export function SummaryView({
       specialDietaryList,
       attendingStaffList,
     };
-  }, [rsvpsByStaffId]);
+  }, [rsvpsByStaffId, staffRoster]);
 
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
@@ -123,7 +125,7 @@ export function SummaryView({
           สรุปยอดผู้เข้าร่วม{EVENT_INFO.title}
         </h1>
         <p className="text-sm text-slate-700 mt-1">
-          {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue} · รายชื่อทั้งหมด {EVENT_INFO.totalStaff} ท่าน
+          {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue} · รายชื่อทั้งหมด {staffRoster.length} ท่าน
         </p>
       </div>
 
@@ -154,11 +156,13 @@ export function SummaryView({
               </button>
               <button
                 type="button"
-                onClick={() => downloadRosterCsv(STAFF_ROSTER, rsvpsByStaffId, 'all_177')}
+                onClick={() =>
+                  downloadRosterCsv(staffRoster, rsvpsByStaffId, `all_${staffRoster.length}`)
+                }
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
-                ส่งออกทั้งหมด 177 ท่าน (CSV)
+                ส่งออกทั้งหมด {staffRoster.length} ท่าน (CSV)
               </button>
             </>
           )}
@@ -429,6 +433,7 @@ export function SummaryView({
           open={showPrintSheet}
           onClose={() => setShowPrintSheet(false)}
           rsvpsByStaffId={rsvpsByStaffId}
+          staffRoster={staffRoster}
           initialScope={stats.attending > 0 ? 'attending' : 'all'}
         />
       )}

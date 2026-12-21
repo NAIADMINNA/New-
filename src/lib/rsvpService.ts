@@ -4,6 +4,7 @@ import {
   doc,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from 'firebase/firestore';
 import type { StaffMember } from '../data/staffRoster';
@@ -81,7 +82,7 @@ export async function saveStaffRsvp(
   input: RsvpSubmissionInput,
   user: User | null,
   existingRecord: RsvpRecord | undefined
-): Promise<void> {
+): Promise<RsvpRecord> {
   if (!RSVP_LIMITS.STAFF_ID_PATTERN.test(staff.id)) {
     throw new Error('รหัสเจ้าหน้าที่ไม่ถูกต้อง');
   }
@@ -103,6 +104,7 @@ export async function saveStaffRsvp(
   const note = sanitizeString(input.note, RSVP_LIMITS.NOTE_MAX);
   const path = `rsvps/${staff.id}`;
   const docRef = doc(db, 'rsvps', staff.id);
+  const localNow = Timestamp.now();
 
   if (!existingRecord) {
     const submittedByName = user
@@ -110,19 +112,24 @@ export async function saveStaffRsvp(
         'เจ้าหน้าที่ สบต.'
       : 'ลงชื่อด้วยตนเอง';
 
+    const cleanUid = submitterUid.slice(0, RSVP_LIMITS.SUBMITTED_BY_UID_MAX);
+    const cleanStaffName = sanitizeString(staff.fullName, RSVP_LIMITS.STAFF_NAME_MAX);
+    const cleanGroupName = sanitizeString(staff.groupName, RSVP_LIMITS.GROUP_NAME_MAX);
+    const cleanEmployeeType = sanitizeString(staff.employeeType, RSVP_LIMITS.EMPLOYEE_TYPE_MAX);
+
     try {
       await setDoc(docRef, {
         eventId: RSVP_LIMITS.EVENT_ID,
         staffSeq: staff.seq,
-        staffName: sanitizeString(staff.fullName, RSVP_LIMITS.STAFF_NAME_MAX),
+        staffName: cleanStaffName,
         groupCode: staff.groupCode,
-        groupName: sanitizeString(staff.groupName, RSVP_LIMITS.GROUP_NAME_MAX),
-        employeeType: sanitizeString(staff.employeeType, RSVP_LIMITS.EMPLOYEE_TYPE_MAX),
+        groupName: cleanGroupName,
+        employeeType: cleanEmployeeType,
         status,
         dietary,
         note,
         checkedIn: false,
-        submittedByUid: submitterUid.slice(0, RSVP_LIMITS.SUBMITTED_BY_UID_MAX),
+        submittedByUid: cleanUid,
         submittedByName,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -130,7 +137,23 @@ export async function saveStaffRsvp(
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
     }
-    return;
+
+    return {
+      eventId: RSVP_LIMITS.EVENT_ID,
+      staffSeq: staff.seq,
+      staffName: cleanStaffName,
+      groupCode: staff.groupCode,
+      groupName: cleanGroupName,
+      employeeType: cleanEmployeeType,
+      status,
+      dietary,
+      note,
+      checkedIn: false,
+      submittedByUid: cleanUid,
+      submittedByName,
+      createdAt: localNow,
+      updatedAt: localNow,
+    };
   }
 
   try {
@@ -143,6 +166,14 @@ export async function saveStaffRsvp(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+
+  return {
+    ...existingRecord,
+    status,
+    dietary,
+    note,
+    updatedAt: localNow,
+  };
 }
 
 export async function toggleStaffCheckIn(

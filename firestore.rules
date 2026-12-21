@@ -32,7 +32,7 @@ service cloud.firestore {
       return id is string
         && id.size() >= 7
         && id.size() <= 9
-        && id.matches('^staff_([1-9]|[1-9][0-9]|1[0-6][0-9]|17[0-7])$');
+        && id.matches('^staff_[1-9][0-9]{0,2}$');
     }
 
     function isGuestSubmitterId(uid) {
@@ -86,7 +86,7 @@ service cloud.firestore {
           'updatedAt'
         ])
         && data.eventId is string && data.eventId == 'ny2570' && data.eventId.size() <= 20
-        && data.staffSeq is int && data.staffSeq >= 1 && data.staffSeq <= 177
+        && data.staffSeq is int && data.staffSeq >= 1 && data.staffSeq <= 999
         && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 150
         && data.groupCode is int && data.groupCode >= 2 && data.groupCode <= 8
         && data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 200
@@ -99,6 +99,16 @@ service cloud.firestore {
         && data.submittedByName is string && data.submittedByName.size() >= 1 && data.submittedByName.size() <= 120
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidExtraStaffRecord(data) {
+      return data.keys().hasAll(['eventId', 'staffSeq', 'fullName', 'addedByUid', 'createdAt'])
+        && data.keys().hasOnly(['eventId', 'staffSeq', 'fullName', 'addedByUid', 'createdAt'])
+        && data.eventId is string && data.eventId == 'ny2570' && data.eventId.size() <= 20
+        && data.staffSeq is int && data.staffSeq >= 178 && data.staffSeq <= 999
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 150
+        && data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 && data.addedByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
     }
 
     function isValidAdminRecord(data) {
@@ -166,6 +176,26 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidStaffId(staffId)
         && isAdmin();
+    }
+
+    // Admin-added extra staff: /extraStaff/{staffId}
+    match /extraStaff/{staffId} {
+      allow get: if isValidStaffId(staffId)
+        && existing().eventId == 'ny2570';
+
+      allow list: if existing().eventId == 'ny2570';
+
+      allow create: if isAdmin()
+        && isValidStaffId(staffId)
+        && isValidExtraStaffRecord(incoming())
+        && staffId == ('staff_' + string(incoming().staffSeq))
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin()
+        && isValidStaffId(staffId);
     }
 
     // Event settings: /settings/{eventId}

@@ -18,6 +18,7 @@ interface PrintableRosterSheetModalProps {
   open: boolean;
   onClose: () => void;
   rsvpsByStaffId: Record<string, RsvpRecord>;
+  staffRoster?: StaffMember[];
   initialScope?: RosterPrintScope;
   filteredStaff?: StaffMember[];
 }
@@ -43,6 +44,7 @@ export function PrintableRosterSheetModal({
   open,
   onClose,
   rsvpsByStaffId,
+  staffRoster = STAFF_ROSTER,
   initialScope = 'attending',
   filteredStaff,
 }: PrintableRosterSheetModalProps) {
@@ -74,42 +76,42 @@ export function PrintableRosterSheetModal({
     let attending = 0;
     let notAttending = 0;
     let pending = 0;
-    for (const staff of STAFF_ROSTER) {
+    for (const staff of staffRoster) {
       const rsvp = rsvpsByStaffId[staff.id];
       if (!rsvp) pending++;
       else if (rsvp.status === 'attending') attending++;
       else notAttending++;
     }
     return {
-      all: STAFF_ROSTER.length,
+      all: staffRoster.length,
       attending,
       notAttending,
       pending,
     };
-  }, [rsvpsByStaffId]);
+  }, [rsvpsByStaffId, staffRoster]);
 
   const hasCustomFilter = Boolean(
-    filteredStaff && filteredStaff.length > 0 && filteredStaff.length < STAFF_ROSTER.length
+    filteredStaff && filteredStaff.length > 0 && filteredStaff.length < staffRoster.length
   );
 
   const selectedList = useMemo(() => {
     if (scope === 'filtered' && filteredStaff) return filteredStaff;
-    if (scope === 'all') return STAFF_ROSTER;
+    if (scope === 'all') return staffRoster;
     if (scope === 'attending') {
-      return STAFF_ROSTER.filter((s) => rsvpsByStaffId[s.id]?.status === 'attending');
+      return staffRoster.filter((s) => rsvpsByStaffId[s.id]?.status === 'attending');
     }
     if (scope === 'not_attending') {
-      return STAFF_ROSTER.filter((s) => rsvpsByStaffId[s.id]?.status === 'not_attending');
+      return staffRoster.filter((s) => rsvpsByStaffId[s.id]?.status === 'not_attending');
     }
-    return STAFF_ROSTER.filter((s) => !rsvpsByStaffId[s.id]);
-  }, [scope, filteredStaff, rsvpsByStaffId]);
+    return staffRoster.filter((s) => !rsvpsByStaffId[s.id]);
+  }, [scope, filteredStaff, rsvpsByStaffId, staffRoster]);
 
   const scopeLabel = useMemo(() => {
     switch (scope) {
       case 'attending':
         return 'เฉพาะผู้ยืนยันเข้าร่วมงาน';
       case 'all':
-        return 'รายชื่อทั้งหมด 177 ท่าน';
+        return `รายชื่อทั้งหมด ${staffRoster.length} ท่าน`;
       case 'pending':
         return 'ผู้ที่ยังไม่แจ้งความประสงค์';
       case 'not_attending':
@@ -117,7 +119,7 @@ export function PrintableRosterSheetModal({
       case 'filtered':
         return 'รายชื่อตามตัวกรองที่เลือก';
     }
-  }, [scope]);
+  }, [scope, staffRoster.length]);
 
   const printedAt = useMemo(() => formatPrintedDateThai(), [open]);
 
