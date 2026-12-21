@@ -1,0 +1,567 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Download,
+  Printer,
+  Search,
+  ShieldCheck,
+  Utensils,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { EVENT_INFO, STAFF_ROSTER } from '../data/staffRoster';
+import { useAuth } from '../context/AuthContext';
+import { toggleStaffCheckIn } from '../lib/rsvpService';
+import {
+  DIETARY_LABEL_MAP,
+  DIETARY_OPTIONS,
+  type DietaryPreference,
+  type RsvpRecord,
+} from '../types/rsvp';
+import { downloadRosterCsv, formatThaiTimestamp } from '../utils/exportCsv';
+import {
+  getAvatarColorClass,
+  getThaiInitial,
+  stripThaiPrefix,
+} from '../utils/thaiName';
+import type { StatusFilterValue } from './RosterCheckView';
+
+interface AdminSettingsViewProps {
+  rsvpsByStaffId: Record<string, RsvpRecord>;
+  loadingRsvps: boolean;
+  adminModeEnabled: boolean;
+  onToggleAdminMode: (enabled: boolean) => void;
+  onOpenStaffRsvp: (staffId: string) => void;
+}
+
+export function AdminSettingsView({
+  rsvpsByStaffId,
+  loadingRsvps,
+  adminModeEnabled,
+  onToggleAdminMode,
+  onOpenStaffRsvp,
+}: AdminSettingsViewProps) {
+  const { user, isAdmin } = useAuth();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
+  const [dietaryFilter, setDietaryFilter] = useState<string>('all');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [checkInError, setCheckInError] = useState<string | null>(null);
+
+  const summary = useMemo(() => {
+    let attending = 0;
+    let notAttending = 0;
+    let checkedIn = 0;
+    const attendingStaffList = [];
+    const specialDietaryList: {
+      seq: number;
+      fullName: string;
+      dietary: DietaryPreference;
+      note: string;
+    }[] = [];
+
+    for (const staff of STAFF_ROSTER) {
+      const rsvp = rsvpsByStaffId[staff.id];
+      if (!rsvp) continue;
+      if (rsvp.status === 'attending') {
+        attending++;
+        attendingStaffList.push(staff);
+        if (rsvp.checkedIn) checkedIn++;
+
+        const dKey: DietaryPreference =
+          rsvp.dietary in DIETARY_LABEL_MAP ? rsvp.dietary : 'normal';
+        if (dKey !== 'normal' || (rsvp.note && rsvp.note.trim().length > 0)) {
+          specialDietaryList.push({
+            seq: staff.seq,
+            fullName: staff.fullName,
+            dietary: dKey,
+            note: rsvp.note || '',
+          });
+        }
+      } else {
+        notAttending++;
+      }
+    }
+
+    return {
+      all: STAFF_ROSTER.length,
+      attending,
+      notAttending,
+      pending: STAFF_ROSTER.length - attending - notAttending,
+      checkedIn,
+      attendingStaffList,
+      specialDietaryList,
+    };
+  }, [rsvpsByStaffId]);
+
+  const filteredStaff = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return STAFF_ROSTER.filter((staff) => {
+      const rsvp = rsvpsByStaffId[staff.id];
+
+      if (statusFilter === 'attending' && rsvp?.status !== 'attending') return false;
+      if (statusFilter === 'not_attending' && rsvp?.status !== 'not_attending') return false;
+      if (statusFilter === 'pending' && rsvp) return false;
+      if (
+        statusFilter === 'checked_in' &&
+        !(rsvp?.status === 'attending' && rsvp.checkedIn)
+      ) {
+        return false;
+      }
+
+      if (dietaryFilter !== 'all') {
+        if (!rsvp || rsvp.status !== 'attending' || rsvp.dietary !== dietaryFilter) {
+          return false;
+        }
+      }
+
+      if (!q) return true;
+      if (/^\d+$/.test(q)) {
+        return String(staff.seq) === q;
+      }
+
+      const coreName = stripThaiPrefix(staff.fullName).toLowerCase();
+      return coreName.includes(q) || staff.fullName.toLowerCase().includes(q);
+    });
+  }, [searchQuery, statusFilter, dietaryFilter, rsvpsByStaffId]);
+
+  const handleToggleCheckIn = async (staffId: string, current: boolean) => {
+    if (!isAdmin) return;
+    setTogglingId(staffId);
+    setCheckInError(null);
+    try {
+      await toggleStaffCheckIn(staffId, !current);
+    } catch {
+      setCheckInError('ไม่สามารถอัปเดตสถานะเช็กอินหน้างานได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl p-8 text-center">
+        <p className="text-sm text-slate-600">
+          เมนูนี้สงวนสิทธิ์สำหรับผู้ดูแลระบบเท่านั้น
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-gentle-in">
+      {/* Admin Mode Settings & Quick Export Panel */}
+      <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden no-print">
+        <div
+          className="h-1.5 w-full bg-gradient-to-r from-[#4F46E5] via-[#EC4899] to-[#F59E0B]"
+          aria-hidden="true"
+        />
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold text-slate-900">
+                ตั้งค่าและโหมดผู้ดูแลระบบ
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                บัญชีผู้ดูแล: {user.email} · จัดการรายชื่อทั้งหมด 177 ท่าน เช็กอินหน้างาน และส่งออกไฟล์สรุปสำหรับ{EVENT_INFO.venue}
+              </p>
+            </div>
+          </div>
+
+          {/* Toggle Switch for Admin Tools on Public Tabs */}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={adminModeEnabled}
+              onClick={() => onToggleAdminMode(!adminModeEnabled)}
+              className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-medium text-slate-800 whitespace-nowrap">
+                แสดงเครื่องมือแก้ไขในหน้าหลัก
+              </span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  adminModeEnabled ? 'bg-[#4F46E5]' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    adminModeEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Export & Print Toolbar */}
+        <div className="px-5 sm:px-6 py-4 bg-slate-50/70 border-t border-rose-100/70 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-slate-600 tabular-nums">
+            ส่งออกข้อมูลรายชื่อ (CSV) · เข้าร่วม {summary.attending} ท่าน · เช็กอินแล้ว {summary.checkedIn} ท่าน
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                downloadRosterCsv(summary.attendingStaffList, rsvpsByStaffId, 'attending')
+              }
+              disabled={summary.attending === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              เฉพาะผู้เข้าร่วม ({summary.attending})
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadRosterCsv(STAFF_ROSTER, rsvpsByStaffId, 'all_177')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-[#0EA5E9]" aria-hidden="true" />
+              ทั้งหมด 177 ท่าน (CSV)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadRosterCsv(filteredStaff, rsvpsByStaffId, 'filtered')
+              }
+              disabled={filteredStaff.length === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-[#8B5CF6]" aria-hidden="true" />
+              ตามที่กรอง ({filteredStaff.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9] text-white text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              พิมพ์หน้านี้
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Special Dietary & Notes Table */}
+      <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 border-b border-rose-100/80 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Utensils className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                รายชื่อผู้แจ้งอาหารพิเศษหรือมีหมายเหตุเพิ่มเติม
+              </h3>
+              <p className="text-xs text-slate-500">
+                สำหรับประสานงานการจัดโต๊ะและเมนูอาหารกับ{EVENT_INFO.venue}
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-mono text-slate-500 tabular-nums shrink-0">
+            {summary.specialDietaryList.length} รายการ
+          </span>
+        </div>
+
+        {summary.specialDietaryList.length === 0 ? (
+          <div className="px-6 py-10 text-center text-sm text-slate-500">
+            ยังไม่มีผู้เข้าร่วมงานที่แจ้งอาหารพิเศษหรือหมายเหตุเพิ่มเติม
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                  <th className="py-3 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
+                  <th className="py-3 px-3">ชื่อ-สกุล</th>
+                  <th className="py-3 px-3">ประเภทอาหาร</th>
+                  <th className="py-3 pl-3 pr-6">หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {summary.specialDietaryList.map((item) => (
+                  <tr key={item.seq}>
+                    <td className="py-3 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
+                      {String(item.seq).padStart(3, '0')}
+                    </td>
+                    <td className="py-3 px-3 font-medium text-slate-900">
+                      {item.fullName}
+                    </td>
+                    <td className="py-3 px-3 text-xs font-medium text-amber-700 whitespace-nowrap">
+                      {DIETARY_LABEL_MAP[item.dietary]}
+                    </td>
+                    <td className="py-3 pl-3 pr-6 text-xs text-slate-600">
+                      {item.note || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Full Roster Management & Check-in Table */}
+      <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-rose-100/80 space-y-4 no-print">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                จัดการรายชื่อทั้งหมดและเช็กอินหน้างาน
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                ค้นหา กรองสถานะ กดเช็กอินหน้างาน หรือเข้าไปแก้ไข/ล้างสถานะรายชื่อได้โดยตรง
+              </p>
+            </div>
+            <span className="text-xs font-mono text-slate-500 tabular-nums">
+              แสดง {filteredStaff.length} / {summary.all} ท่าน
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="relative md:col-span-8">
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ค้นหาชื่อ-สกุล หรือเลขลำดับในรายชื่อทั้งหมด..."
+                aria-label="ค้นหารายชื่อในระบบจัดการผู้ดูแล"
+                className="w-full h-11 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="md:col-span-4">
+              <select
+                value={dietaryFilter}
+                onChange={(e) => setDietaryFilter(e.target.value)}
+                aria-label="กรองตามประเภทอาหาร"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+              >
+                <option value="all">ประเภทอาหาร: ทั้งหมด</option>
+                {DIETARY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.shortLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+            {(
+              [
+                { id: 'all', label: `ทั้งหมด (${summary.all})` },
+                { id: 'attending', label: `เข้าร่วม (${summary.attending})` },
+                { id: 'not_attending', label: `ไม่สะดวก (${summary.notAttending})` },
+                { id: 'pending', label: `ยังไม่แจ้ง (${summary.pending})` },
+                { id: 'checked_in', label: `เช็กอินแล้ว (${summary.checkedIn})` },
+              ] as { id: StatusFilterValue; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                  statusFilter === tab.id
+                    ? 'bg-white text-[#4F46E5] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {checkInError && (
+            <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+              {checkInError}
+            </div>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                <th className="py-3.5 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
+                <th className="py-3.5 px-3 min-w-[240px]">ชื่อ-สกุล</th>
+                <th className="py-3.5 px-3 whitespace-nowrap min-w-[165px]">สถานะความประสงค์</th>
+                <th className="py-3.5 px-3 min-w-[200px]">อาหาร / หมายเหตุ</th>
+                <th className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap no-print">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {loadingRsvps ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="py-3.5 pl-6 pr-3 text-right">
+                      <div className="h-3.5 bg-slate-200 rounded w-8 ml-auto" />
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <div className="h-4 bg-slate-200 rounded w-44" />
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <div className="h-3.5 bg-slate-100 rounded w-24" />
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <div className="h-3.5 bg-slate-100 rounded w-28" />
+                    </td>
+                    <td className="py-3.5 pl-3 pr-6 text-right no-print">
+                      <div className="h-7 bg-slate-100 rounded w-20 ml-auto" />
+                    </td>
+                  </tr>
+                ))
+              ) : filteredStaff.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-sm text-slate-500">
+                    ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่เลือก
+                  </td>
+                </tr>
+              ) : (
+                filteredStaff.map((staff) => {
+                  const rsvp = rsvpsByStaffId[staff.id];
+                  return (
+                    <tr
+                      key={staff.id}
+                      className="hover:bg-slate-50/80 transition-colors align-middle"
+                    >
+                      <td className="py-3.5 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
+                        {String(staff.seq).padStart(3, '0')}
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${getAvatarColorClass(
+                              staff.seq
+                            )}`}
+                          >
+                            {getThaiInitial(staff.fullName)}
+                          </div>
+                          <span className="font-medium text-slate-900">
+                            {staff.fullName}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        {!rsvp ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                            <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            ยังไม่แจ้งความประสงค์
+                          </span>
+                        ) : rsvp.status === 'attending' ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              เข้าร่วมงาน
+                            </span>
+                            {rsvp.checkedIn && (
+                              <div className="text-[11px] text-[#4F46E5] font-medium">
+                                เช็กอินหน้างานแล้ว
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                            <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            ไม่สะดวกเข้าร่วม
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-3 text-xs text-slate-600">
+                        {!rsvp ? (
+                          <span className="text-slate-300">—</span>
+                        ) : (
+                          <div className="space-y-0.5">
+                            {rsvp.status === 'attending' && (
+                              <div
+                                className={
+                                  rsvp.dietary !== 'normal'
+                                    ? 'font-medium text-amber-700'
+                                    : 'text-slate-700'
+                                }
+                              >
+                                {DIETARY_LABEL_MAP[rsvp.dietary]}
+                              </div>
+                            )}
+                            {rsvp.note && (
+                              <div className="text-slate-500 break-words max-w-[260px]">
+                                {rsvp.note}
+                              </div>
+                            )}
+                            <div className="text-[11px] text-slate-400 tabular-nums">
+                              {formatThaiTimestamp(rsvp.updatedAt)}
+                            </div>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap no-print">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {rsvp?.status === 'attending' && (
+                            <button
+                              type="button"
+                              disabled={togglingId === staff.id}
+                              onClick={() =>
+                                handleToggleCheckIn(staff.id, Boolean(rsvp.checkedIn))
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                                rsvp.checkedIn
+                                  ? 'border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                              {togglingId === staff.id
+                                ? '...'
+                                : rsvp.checkedIn
+                                  ? 'เช็กอินแล้ว'
+                                  : 'เช็กอิน'}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => onOpenStaffRsvp(staff.id)}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                              !rsvp
+                                ? 'bg-[#E11D48] text-white hover:bg-[#BE123C]'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {!rsvp ? 'ลงชื่อแทน' : 'แก้ไข / ล้าง'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

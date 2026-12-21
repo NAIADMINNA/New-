@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "RsvpRecord": {
+      "title": "RsvpRecord",
+      "description": "Attendance intention record for a staff member of the Office of Foreign Workers Administration for the 2570 New Year's Party at Ploen Pordee Restaurant.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "enum": ["ny2570"],
+          "maxLength": 20,
+          "description": "Event identifier for the 8 January 2570 New Year's Party."
+        },
+        "staffSeq": {
+          "type": "integer",
+          "description": "Sequence number from the official 177-person staff roster (1-177)."
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Full Thai name of the staff member."
+        },
+        "groupCode": {
+          "type": "integer",
+          "description": "Division code (2-8)."
+        },
+        "groupName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Official division name."
+        },
+        "employeeType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Employment category."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["attending", "not_attending"],
+          "description": "Attendance intention status."
+        },
+        "dietary": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "halal",
+            "vegetarian",
+            "no_pork",
+            "seafood_allergy",
+            "other"
+          ],
+          "description": "Dietary requirement or allergy preference."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional remarks, food allergy details, or reason for absence."
+        },
+        "checkedIn": {
+          "type": "boolean",
+          "description": "Whether the staff member has checked in on-site at Ploen Pordee Restaurant."
+        },
+        "submittedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the verified user who submitted this RSVP."
+        },
+        "submittedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the user who submitted this RSVP."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the RSVP was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the RSVP was last updated."
+        }
+      },
+      "required": [
+        "eventId",
+        "staffSeq",
+        "staffName",
+        "groupCode",
+        "groupName",
+        "employeeType",
+        "status",
+        "dietary",
+        "note",
+        "checkedIn",
+        "submittedByUid",
+        "submittedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized event coordinator with administrative access to manage RSVPs and on-site check-in.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Administrative role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rsvps/{staffId}": {
+      "schema": { "$ref": "#/entities/RsvpRecord" },
+      "description": "RSVP records keyed by staffId (staff_1 through staff_177)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry for event organizers."
+    }
+  }
+}
