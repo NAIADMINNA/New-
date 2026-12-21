@@ -38,7 +38,7 @@ export function CountdownClock() {
   if (remaining.isPast) {
     return (
       <div className="text-center py-2">
-        <div className="text-lg font-semibold text-[#FDE047]">
+        <div className="text-lg font-semibold text-goldlight">
           ยินดีต้อนรับสู่งานเลี้ยงปีใหม่ 2570
         </div>
         <div className="text-xs text-white/80 mt-1">
@@ -49,52 +49,24 @@ export function CountdownClock() {
   }
 
   const units = [
-    {
-      value: String(remaining.days).padStart(2, '0'),
-      label: 'วัน',
-      accent: 'text-[#FDA4AF]',
-      bar: 'bg-[#FB7185]',
-    },
-    {
-      value: String(remaining.hours).padStart(2, '0'),
-      label: 'ชั่วโมง',
-      accent: 'text-[#FDE047]',
-      bar: 'bg-[#FBBF24]',
-    },
-    {
-      value: String(remaining.minutes).padStart(2, '0'),
-      label: 'นาที',
-      accent: 'text-[#5EEAD4]',
-      bar: 'bg-[#2DD4BF]',
-    },
-    {
-      value: String(remaining.seconds).padStart(2, '0'),
-      label: 'วินาที',
-      accent: 'text-[#93C5FD]',
-      bar: 'bg-[#60A5FA]',
-    },
+    { value: remaining.days, label: 'วัน' },
+    { value: remaining.hours, label: 'ชั่วโมง' },
+    { value: remaining.minutes, label: 'นาที' },
+    { value: remaining.seconds, label: 'วินาที' },
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 sm:space-y-3">
       <div className="text-xs font-medium text-white/80">
         นับถอยหลังสู่วันงานเลี้ยง
       </div>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
         {units.map((unit) => (
-          <div
-            key={unit.label}
-            className="bg-white/10 border border-white/15 rounded-xl overflow-hidden text-center"
-          >
-            <div className={`h-1 w-full ${unit.bar}`} aria-hidden="true" />
-            <div className="px-2 py-3">
-              <div
-                className={`font-mono text-2xl sm:text-3xl font-semibold tabular-nums leading-none ${unit.accent}`}
-              >
-                {unit.value}
-              </div>
-              <div className="text-[11px] text-white/75 mt-1.5">{unit.label}</div>
+          <div key={unit.label} className="bg-white/10 border border-white/15 rounded-xl text-center px-2 py-2 sm:py-3">
+            <div className="text-2xl sm:text-3xl font-semibold tabular-nums leading-none">
+              {String(unit.value).padStart(2, '0')}
             </div>
+            <div className="text-[11px] text-white/75 mt-1.5">{unit.label}</div>
           </div>
         ))}
       </div>

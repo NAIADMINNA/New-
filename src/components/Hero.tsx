@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react';
+import { MapPin, Navigation } from 'lucide-react';
+import heroImage from '../assets/images/hero.webp';
+import { EVENT_INFO } from '../data/staffRoster';
+import type { EventDeadlineState } from '../hooks/useEventSettings';
+
+export function Hero({ deadline, children }: { deadline: EventDeadlineState; children: ReactNode }) {
+  return (
+    <div className="hero no-print">
+      <div className="hero-photo">
+        <img src={heroImage} alt="โต๊ะอาหารค่ำใต้โคมไฟหลากสีในสวน" />
+      </div>
+      <div className="hero-card">
+        <p className="hero-org">{EVENT_INFO.organization}<span>ขอเชิญร่วม</span></p>
+        <h1 className="hero-title">
+          <span><span className="nw">งานเลี้ยงสังสรรค์</span><wbr /><span className="nw">ปีใหม่</span></span>
+          <span className="hero-year">2570</span>
+        </h1>
+        <div className="hero-when">
+          <div className="hero-date" aria-label={EVENT_INFO.dateThai}>
+            <span>ศุกร์</span><strong>8</strong><span>มกราคม</span>
+          </div>
+          <a className="hero-venue" href={EVENT_INFO.googleMapUrl} target="_blank" rel="noopener noreferrer">
+            <MapPin aria-hidden="true" />
+            <span>{EVENT_INFO.venue}<small>แตะเพื่อดูแผนที่ <Navigation aria-hidden="true" /></small></span>
+          </a>
+        </div>
+        <p className="hero-deadline">
+          <span>{deadline.isRsvpClosed ? 'ปิดรับคำตอบแล้ว' : `ตอบรับภายใน ${deadline.deadlineDateTimeThai}`}</span>
+          {!deadline.isRsvpClosed && <small>{deadline.remainingLabel}</small>}
+        </p>
+        <a className="hero-page" href={EVENT_INFO.facebookUrl} target="_blank" rel="noopener noreferrer">
+          ดูเพจร้านอาหาร
+        </a>
+      </div>
+      <div className="hero-stats stats">{children}</div>
+    </div>
+  );
+}

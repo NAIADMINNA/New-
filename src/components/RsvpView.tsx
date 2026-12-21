@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import passImage from '../assets/images/pass.webp';
 import {
+  ArrowLeft,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -46,7 +48,7 @@ interface RsvpViewProps {
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   selectedStaffId: string | null;
-  onSelectStaff: (staffId: string) => void;
+  onSelectStaff: (staffId: string | null) => void;
   adminModeEnabled: boolean;
   deadlineState: EventDeadlineState;
 }
@@ -80,6 +82,8 @@ export function RsvpView({
     text: string;
   } | null>(null);
 
+  const [confirming, setConfirming] = useState(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const formPanelRef = useRef<HTMLDivElement>(null);
 
   const selectedStaff: StaffMember | null = useMemo(() => {
@@ -106,6 +110,25 @@ export function RsvpView({
       setIsEditingPass(true);
     }
   }, [selectedStaffId, selectedRsvp?.status, selectedRsvp?.dietary, selectedRsvp?.note]);
+
+  // Any change to the answer asks for confirmation again.
+  useEffect(() => {
+    setConfirming(false);
+  }, [selectedStaffId, status, dietary, note]);
+
+  // Keep the final confirm button on screen.
+  useEffect(() => {
+    if (confirming) {
+      submitRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [confirming]);
+
+  // On phones the form replaces the search list, so bring it into view.
+  useEffect(() => {
+    if (selectedStaffId && window.innerWidth < 1024) {
+      formPanelRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [selectedStaffId]);
 
   const searchValidation = useMemo(
     () => validateStaffSearchQuery(searchQuery),
@@ -149,8 +172,8 @@ export function RsvpView({
 
   const handleChooseStaff = (staffId: string) => {
     onSelectStaff(staffId);
-    if (window.innerWidth < 1024 && formPanelRef.current) {
-      formPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (staffId === selectedStaffId) {
+      formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -158,6 +181,11 @@ export function RsvpView({
     e.preventDefault();
     if (!selectedStaff) return;
     if (!canEditSelected) return;
+    // Guests cannot edit after saving, so show what will be sent first.
+    if (!selectedRsvp && !isAdminActive && !confirming) {
+      setConfirming(true);
+      return;
+    }
 
     setSubmitting(true);
     setFeedback(null);
@@ -226,56 +254,28 @@ export function RsvpView({
         {/* Left: Privacy-First Search Box */}
         <section
           aria-label="ค้นหารายชื่อเพื่อแจ้งความประสงค์"
-          className="lg:col-span-7 bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl flex flex-col overflow-hidden"
+          className={`lg:col-span-7 bg-white/95 border border-white shadow-lg shadow-rose-950/6 rounded-3xl flex-col overflow-hidden ${
+            selectedStaff ? 'hidden lg:flex' : 'flex'
+          }`}
         >
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0EA5E9] via-[#8B5CF6] to-[#EC4899]" aria-hidden="true" />
           <div className="p-5 sm:p-6 border-b border-rose-100/80 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
                 <h2 className="text-lg font-semibold text-slate-900">
-                  1. ค้นหารายชื่อของคุณ
+                  ค้นหารายชื่อของคุณ
                 </h2>
-                <p className="text-xs text-slate-500">
-                  ระบบไม่แสดงรายชื่อทั้งหมดเพื่อความเป็นส่วนตัว กรุณาพิมพ์ชื่อจริง นามสกุล หรือเลขลำดับเพื่อค้นหา
+                <p className="text-sm text-slate-500">
+                  พิมพ์ชื่อ นามสกุล หรือเลขลำดับ แล้วแตะที่ชื่อของคุณ
                 </p>
               </div>
             </div>
 
-            <div
-              className={`px-4 py-3 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2.5 shadow-xs ${
-                deadlineState.isRsvpClosed
-                  ? 'bg-rose-50 border-rose-400 text-rose-950'
-                  : 'bg-gradient-to-r from-amber-50 via-orange-50/90 to-rose-50/80 border-amber-400 text-slate-900'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                    deadlineState.isRsvpClosed
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-gradient-to-br from-[#F59E0B] to-[#E11D48] text-white'
-                  }`}
-                >
-                  <Clock className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <div className="text-sm font-bold leading-snug">
-                    ปิดรับคำตอบ วันที่ {deadlineState.deadlineDateTimeThai}
-                  </div>
-                  <div
-                    className={`text-xs font-medium tabular-nums ${
-                      deadlineState.isRsvpClosed ? 'text-rose-700' : 'text-amber-800'
-                    }`}
-                  >
-                    {deadlineState.isRsvpClosed
-                      ? deadlineState.rsvpClosedManually
-                        ? 'ปิดรับชั่วคราวโดยผู้ดูแลระบบ'
-                        : 'ครบกำหนดระยะเวลาการตอบรับแล้ว'
-                      : deadlineState.remainingLabel}
-                  </div>
-                </div>
-              </div>
-            </div>
+            {deadlineState.isRsvpClosed && (
+              <p className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-sm font-medium text-rose-900">
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ปิดรับคำตอบแล้ว ยังค้นหาเพื่อดูสถานะได้
+              </p>
+            )}
 
             <div className="relative">
               <Search
@@ -286,17 +286,18 @@ export function RsvpView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="พิมพ์ชื่อจริงหรือนามสกุล เช่น กัญญาณี, ป้องแก้ว หรือเลขลำดับ..."
+                placeholder="ชื่อ นามสกุล หรือเลขลำดับ"
+                enterKeyHint="search"
                 aria-label="ค้นหารายชื่อ"
                 autoComplete="off"
-                className="w-full h-12 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/15 transition-colors"
+                className="w-full h-12 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="ล้างคำค้นหา"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-3 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -310,15 +311,15 @@ export function RsvpView({
 
           <div className="flex-1 flex flex-col">
             {!searchValidation.canSearch ? (
-              <div className="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-sky-50 border border-rose-100 text-[#E11D48] flex items-center justify-center mb-4">
+              <div className="flex-1 flex flex-col items-center justify-center px-6 py-8 lg:py-16 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-sky-50 border border-rose-100 text-brand flex items-center justify-center mb-4">
                   <Search className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <p className="text-base font-semibold text-slate-900 mb-1.5">
                   เริ่มต้นด้วยการพิมพ์ชื่อของคุณด้านบน
                 </p>
                 <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
-                  พิมพ์ชื่อจริงหรือนามสกุลอย่างน้อย 2 ตัวอักษร ระบบจะแสดงเฉพาะรายชื่อที่ตรงกันเพื่อให้คุณกดเลือกลงทะเบียนได้ทันที
+                  พิมพ์อย่างน้อย 2 ตัวอักษร ระบบจะแสดงเฉพาะรายชื่อที่ตรงกัน ไม่แสดงรายชื่อทั้งหมด
                 </p>
               </div>
             ) : loadingRsvps ? (
@@ -347,7 +348,7 @@ export function RsvpView({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-4 py-2 text-xs font-medium text-[#E11D48] border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-brand border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer"
                 >
                   ล้างคำค้นหา
                 </button>
@@ -376,14 +377,14 @@ export function RsvpView({
                         type="button"
                         onClick={() => handleChooseStaff(staff.id)}
                         className={`w-full text-left px-5 py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
-                          isSelected ? 'bg-rose-50/70' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-brand/10' : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="min-w-0 flex items-center gap-3.5">
                           <div
                             className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 transition-colors ${
                               isSelected
-                                ? 'bg-[#E11D48] text-white'
+                                ? 'bg-brand text-white'
                                 : getAvatarColorClass(staff.seq)
                             }`}
                           >
@@ -430,53 +431,22 @@ export function RsvpView({
         <section
           ref={formPanelRef}
           aria-label="บัตรเชิญและแบบฟอร์มแจ้งความประสงค์"
-          className="lg:col-span-5 bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl flex flex-col overflow-hidden"
+          className={`lg:col-span-5 scroll-mt-16 bg-white/95 border border-white shadow-lg shadow-rose-950/6 rounded-3xl flex-col overflow-hidden ${
+            selectedStaff ? 'flex' : 'hidden lg:flex'
+          }`}
         >
-          <div
-            className="h-1.5 w-full bg-gradient-to-r from-[#FF4D6D] via-[#F59E0B] to-[#0EA5E9]"
-            aria-hidden="true"
-          />
 
           {!selectedStaff ? (
             <div className="flex-1 flex flex-col">
-              <div className="relative h-44 bg-[#1E1B4B] overflow-hidden">
-                <img
-                  src="/src/assets/images/hero_colorful_celebration_1797765653736.jpg"
-                  alt="บรรยากาศโคมไฟหลากสีและโต๊ะอาหารค่ำงานเลี้ยงปีใหม่ ณ ร้านอาหารเพลินพอดี"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                  className="w-full h-full object-cover object-center"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#1E1B4B]/88 via-[#581C87]/35 to-transparent"
-                />
-                <div className="absolute bottom-3.5 left-5 right-5 flex items-end justify-between text-white">
-                  <div>
-                    <div className="text-[11px] font-medium text-[#FDE047]">
-                      บัตรเชิญงานเลี้ยงปีใหม่ 2570
-                    </div>
-                    <div className="text-base font-semibold">
-                      ร้านอาหารเพลินพอดี
-                    </div>
-                  </div>
-                  <span className="text-xs font-mono text-white/90 tabular-nums">
-                    8 ม.ค. 2570
-                  </span>
-                </div>
-              </div>
-
               <div className="flex-1 flex flex-col items-center justify-center p-7 sm:p-8 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0284C7] flex items-center justify-center mb-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-sky-50 text-brand flex items-center justify-center mb-3.5">
                   <UserCheck className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-lg font-semibold text-slate-900 mb-1.5">
                   เปิดบัตรเชิญส่วนตัวของคุณ
                 </h2>
                 <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
-                  ค้นหาชื่อของคุณในช่องด้านซ้าย แล้วคลิกที่ชื่อเพื่อยืนยันการเข้าร่วมงานเลี้ยงปีใหม่ ณ ร้านอาหารเพลินพอดี
+                  ค้นหาชื่อของคุณในช่องค้นหา แล้วคลิกที่ชื่อเพื่อยืนยันการเข้าร่วมงานเลี้ยงปีใหม่ ณ ร้านอาหารเพลินพอดี
                 </p>
 
                 <div className="mt-5 pt-4 border-t border-slate-100 w-full flex flex-wrap items-center justify-center gap-2.5">
@@ -504,6 +474,15 @@ export function RsvpView({
           ) : (
             <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-5">
               <div className="space-y-5">
+                <button
+                  type="button"
+                  onClick={() => onSelectStaff(null)}
+                  className="lg:hidden inline-flex items-center gap-1.5 min-h-10 -mb-2 text-sm font-medium text-brand cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                  ค้นหาชื่ออื่น
+                </button>
+
                 {/* Personal Salutation Header */}
                 <div className="pb-4 border-b border-slate-100 flex items-center gap-3.5">
                   <div
@@ -514,10 +493,10 @@ export function RsvpView({
                     {getThaiInitial(selectedStaff.fullName)}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#E11D48]">
+                    <div className="text-xs font-medium text-brand">
                       เรียนเชิญ · ลำดับที่ {String(selectedStaff.seq).padStart(3, '0')}
                     </div>
-                    <h3 className="text-lg font-semibold text-slate-900 truncate">
+                    <h3 className="text-lg font-semibold text-slate-900 leading-snug">
                       {selectedStaff.fullName}
                     </h3>
                   </div>
@@ -526,24 +505,24 @@ export function RsvpView({
                 {showDigitalPass && selectedRsvp ? (
                   <div className="space-y-4 animate-gentle-in">
                     {selectedRsvp.status === 'attending' ? (
-                      <div className="relative overflow-hidden rounded-2xl bg-[#1E1B4B] text-white p-5 border border-indigo-400/30 space-y-4">
+                      <div className="relative overflow-hidden rounded-2xl bg-deep text-white p-5 border border-indigo-400/30 space-y-4">
                         <img
-                          src="/src/assets/images/gala_pass_backdrop_1797764613046.jpg"
+                          src={passImage}
                           alt="ฉากหลังบัตรยืนยันเข้าร่วมงานเลี้ยงปีใหม่"
                           referrerPolicy="no-referrer"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
-                          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+                          className="absolute inset-0 !m-0 w-full h-full object-cover object-center opacity-40"
                         />
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#1E1B4B]/90 via-[#4C1D95]/82 to-[#9D174D]/82"
+                          className="pointer-events-none absolute inset-0 !m-0 bg-gradient-to-br from-deep/90 via-deep/82 to-brand/82"
                         />
 
                         <div className="relative space-y-4">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FDE047]">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-goldlight">
                               <Ticket className="w-4 h-4" aria-hidden="true" />
                               บัตรยืนยันเข้าร่วมงาน 2570
                             </span>
@@ -556,7 +535,7 @@ export function RsvpView({
                             <div className="text-lg font-semibold text-white">
                               {selectedStaff.fullName}
                             </div>
-                            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5EEAD4]">
+                            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-mint">
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                               ยืนยันเข้าร่วมงานเรียบร้อยแล้ว
                               {selectedRsvp.checkedIn ? ' · เช็กอินหน้างานแล้ว' : ''}
@@ -567,20 +546,20 @@ export function RsvpView({
                             <div>
                               <div className="text-white/70">วันจัดงาน</div>
                               <div className="text-white font-medium mt-0.5 inline-flex items-center gap-1">
-                                <CalendarDays className="w-3.5 h-3.5 text-[#FDE047]" aria-hidden="true" />
+                                <CalendarDays className="w-3.5 h-3.5 text-goldlight" aria-hidden="true" />
                                 8 มกราคม 2570
                               </div>
                             </div>
                             <div>
                               <div className="text-white/70">สถานที่</div>
                               <div className="text-white font-medium mt-0.5 inline-flex items-center gap-1">
-                                <MapPin className="w-3.5 h-3.5 text-[#5EEAD4]" aria-hidden="true" />
+                                <MapPin className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
                                 ร้านอาหารเพลินพอดี
                               </div>
                             </div>
                             <div className="col-span-2">
                               <div className="text-white/70">ความต้องการด้านอาหาร</div>
-                              <div className="text-[#FDE047] font-medium mt-0.5">
+                              <div className="text-goldlight font-medium mt-0.5">
                                 {DIETARY_LABEL_MAP[selectedRsvp.dietary]}
                                 {selectedRsvp.note ? ` — ${selectedRsvp.note}` : ''}
                               </div>
@@ -594,7 +573,7 @@ export function RsvpView({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
                             >
-                              <Navigation className="w-3.5 h-3.5 text-[#5EEAD4]" aria-hidden="true" />
+                              <Navigation className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
                               แผนที่ร้าน (Google Maps)
                             </a>
                             <a
@@ -603,7 +582,7 @@ export function RsvpView({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
                             >
-                              <ExternalLink className="w-3.5 h-3.5 text-[#93C5FD]" aria-hidden="true" />
+                              <ExternalLink className="w-3.5 h-3.5 text-goldlight" aria-hidden="true" />
                               เพจร้านเพลินพอดี
                             </a>
                           </div>
@@ -632,7 +611,11 @@ export function RsvpView({
                             : 'bg-rose-50 text-rose-900 border border-rose-200'
                         }`}
                       >
-                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        {feedback.type === 'success' ? (
+                          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        ) : (
+                          <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        )}
                         <span>{feedback.text}</span>
                       </div>
                     )}
@@ -728,7 +711,8 @@ export function RsvpView({
                         <button
                           type="button"
                           onClick={() => setStatus('attending')}
-                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border text-sm font-medium transition-all cursor-pointer ${
+                          aria-pressed={status === 'attending'}
+                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border-2 text-sm font-medium transition-all cursor-pointer ${
                             status === 'attending'
                               ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -746,7 +730,8 @@ export function RsvpView({
                         <button
                           type="button"
                           onClick={() => setStatus('not_attending')}
-                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border text-sm font-medium transition-all cursor-pointer ${
+                          aria-pressed={status === 'not_attending'}
+                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border-2 text-sm font-medium transition-all cursor-pointer ${
                             status === 'not_attending'
                               ? 'border-rose-500 bg-rose-50 text-rose-800'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -777,16 +762,17 @@ export function RsvpView({
                                 key={opt.value}
                                 type="button"
                                 onClick={() => setDietary(opt.value)}
-                                className={`px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                aria-pressed={active}
+                                className={`min-h-11 px-3 py-2.5 rounded-xl border text-left text-sm font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                   active
-                                    ? 'border-[#0EA5E9] bg-sky-50 text-sky-900'
+                                    ? 'border-brand bg-sky-50 text-sky-900'
                                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                                 }`}
                               >
                                 <span className="truncate">{opt.shortLabel}</span>
                                 {active && (
                                   <Check
-                                    className="w-3.5 h-3.5 text-[#0284C7] shrink-0"
+                                    className="w-3.5 h-3.5 text-brand shrink-0"
                                     aria-hidden="true"
                                   />
                                 )}
@@ -822,7 +808,7 @@ export function RsvpView({
                             ? 'เช่น แพ้กุ้ง, ไม่ทานเผ็ด หรือรายละเอียดเพิ่มเติม...'
                             : 'เช่น ติดราชการต่างจังหวัด หรือติดภารกิจส่วนตัว...'
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/15 resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15 resize-none"
                       />
                     </div>
 
@@ -844,10 +830,27 @@ export function RsvpView({
                       </div>
                     )}
 
-                    {!selectedRsvp && !isAdminActive && (
-                      <p className="text-[11px] text-slate-500 leading-relaxed">
-                        กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนกดยืนยัน เมื่อบันทึกคำตอบแล้วจะไม่สามารถแก้ไขด้วยตนเองได้
+                    {!selectedRsvp && !isAdminActive && !confirming && (
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                        เมื่อบันทึกคำตอบแล้วจะไม่สามารถแก้ไขด้วยตนเองได้
                       </p>
+                    )}
+
+                    {confirming && (
+                      <div role="alert" className="p-4 rounded-xl bg-amber-50 border-2 border-amber-400 space-y-1 text-sm text-slate-900">
+                        <div className="font-bold">ตรวจสอบก่อนบันทึก (แก้ไขเองภายหลังไม่ได้)</div>
+                        <div>ชื่อ: {selectedStaff.fullName}</div>
+                        <div>คำตอบ: {status === 'attending' ? 'เข้าร่วมงาน' : 'ไม่สะดวกเข้าร่วม'}</div>
+                        {status === 'attending' && <div>อาหาร: {DIETARY_LABEL_MAP[dietary]}</div>}
+                        {note.trim() && <div className="break-words">หมายเหตุ: {note}</div>}
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(false)}
+                          className="min-h-10 font-medium text-brand underline cursor-pointer"
+                        >
+                          กลับไปแก้ไข
+                        </button>
+                      </div>
                     )}
 
                     <div className="flex items-center gap-2.5 pt-1">
@@ -861,15 +864,18 @@ export function RsvpView({
                         </button>
                       )}
                       <button
+                        ref={submitRef}
                         type="submit"
                         disabled={submitting}
-                        className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#F97316] text-white text-sm font-medium hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer"
+                        className="flex-1 scroll-mb-24 py-3 px-4 rounded-xl bg-brand text-white text-sm font-medium hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer"
                       >
                         {submitting
                           ? 'กำลังบันทึกข้อมูล...'
                           : selectedRsvp
                             ? 'บันทึกการแก้ไข'
-                            : 'ยืนยันการแจ้งความประสงค์'}
+                            : confirming
+                              ? 'ยืนยันบันทึกคำตอบ'
+                              : 'ตรวจสอบและยืนยัน'}
                       </button>
                     </div>
                   </form>

@@ -100,13 +100,13 @@ export function AdminNotificationCenter({
         aria-expanded={open}
         className={`relative inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors cursor-pointer ${
           open || unreadCount > 0
-            ? 'border-rose-200 bg-rose-50/90 text-[#E11D48]'
+            ? 'border-rose-200 bg-rose-50/90 text-brand'
             : 'border-slate-200/90 bg-white/85 text-slate-600 hover:bg-white hover:text-slate-900'
         }`}
       >
         <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs tabular-nums">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-bold font-mono flex items-center justify-center shadow-xs tabular-nums">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -136,7 +136,7 @@ export function AdminNotificationCenter({
                 aria-label={soundEnabled ? 'ปิดเสียงแจ้งเตือน' : 'เปิดเสียงแจ้งเตือน'}
                 className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                   soundEnabled
-                    ? 'border-indigo-200 bg-indigo-50 text-[#4F46E5]'
+                    ? 'border-indigo-200 bg-indigo-50 text-brand'
                     : 'border-slate-200 bg-white text-slate-400 hover:text-slate-700'
                 }`}
               >
@@ -151,7 +151,7 @@ export function AdminNotificationCenter({
                   type="button"
                   onClick={markAllRead}
                   title="ทำเครื่องหมายว่าอ่านแล้วทั้งหมด"
-                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium text-[#E11D48] hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium text-brand hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   อ่านแล้ว
@@ -194,7 +194,7 @@ export function AdminNotificationCenter({
                       </span>
                       {!item.read && (
                         <span
-                          className="w-2 h-2 rounded-full bg-[#E11D48] shrink-0"
+                          className="w-2 h-2 rounded-full bg-brand shrink-0"
                           aria-label="ยังไม่ได้อ่าน"
                         />
                       )}
@@ -235,7 +235,7 @@ export function AdminNotificationCenter({
           <div
             aria-live="polite"
             aria-label="การแจ้งเตือนรายชื่อใหม่แบบเรียลไทม์"
-            className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 w-[320px] sm:w-[350px] max-w-[calc(100vw-2rem)] pointer-events-none"
+            className="no-print fixed bottom-24 md:bottom-4 right-4 z-50 flex flex-col gap-2.5 w-[320px] sm:w-[350px] max-w-[calc(100vw-2rem)] pointer-events-none"
           >
             {toasts.map((toast) => (
               <div
@@ -261,7 +261,7 @@ export function AdminNotificationCenter({
                     )}
                   </div>
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-[11px] font-semibold text-[#E11D48]">
+                    <div className="text-[11px] font-semibold text-brand">
                       มีผู้แจ้งคำตอบเข้ามาใหม่
                     </div>
                     <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">

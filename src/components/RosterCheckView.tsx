@@ -166,7 +166,6 @@ export function RosterCheckView({
     <div className="space-y-5 animate-gentle-in">
       {/* Search & Verification Panel */}
       <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#0EA5E9] via-[#8B5CF6] to-[#EC4899]" aria-hidden="true" />
         <div className="p-5 sm:p-6 border-b border-rose-100/80 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -185,14 +184,14 @@ export function RosterCheckView({
                   onClick={() => setAdminShowAll((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                     adminShowAll
-                      ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
+                      ? 'border-brand bg-brand text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   {adminShowAll ? (
                     <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
-                    <Eye className="w-3.5 h-3.5 text-[#4F46E5]" aria-hidden="true" />
+                    <Eye className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   )}
                   {adminShowAll
                     ? 'ซ่อนรายชื่อทั้งหมด (โหมดค้นหา)'
@@ -210,7 +209,7 @@ export function RosterCheckView({
                   }
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#0EA5E9]" aria-hidden="true" />
+                  <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   ส่งออก CSV
                 </button>
               </div>
@@ -231,14 +230,14 @@ export function RosterCheckView({
                 placeholder="พิมพ์ชื่อจริงหรือนามสกุล (อย่างน้อย 2 ตัวอักษร) หรือเลขลำดับ..."
                 aria-label="ค้นหารายชื่อเพื่อตรวจสอบสถานะ"
                 autoComplete="off"
-                className="w-full h-12 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/15"
+                className="w-full h-12 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="ล้างคำค้นหา"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-3 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -252,7 +251,7 @@ export function RosterCheckView({
                   onChange={(e) => setDietaryFilter(e.target.value)}
                   disabled={!user}
                   aria-label="กรองตามประเภทอาหาร"
-                  className="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/15 disabled:opacity-50"
+                  className="w-full h-12 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-50"
                 >
                   <option value="all">ความต้องการด้านอาหาร: ทั้งหมด</option>
                   {DIETARY_OPTIONS.map((opt) => (
@@ -287,7 +286,7 @@ export function RosterCheckView({
                   onClick={() => onStatusFilterChange(tab.id)}
                   className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                     statusFilter === tab.id
-                      ? 'bg-white text-[#E11D48] shadow-xs'
+                      ? 'bg-white text-brand shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -307,7 +306,7 @@ export function RosterCheckView({
         {/* Search-First Body */}
         {!shouldDisplayRows ? (
           <div className="px-6 py-16 text-center">
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-50 via-violet-50 to-rose-50 border border-sky-100 text-[#0284C7] flex items-center justify-center mb-4">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-50 via-violet-50 to-rose-50 border border-sky-100 text-brand flex items-center justify-center mb-4">
               <Search className="w-6 h-6" aria-hidden="true" />
             </div>
             <p className="text-base font-semibold text-slate-900 mb-1.5">
@@ -326,7 +325,7 @@ export function RosterCheckView({
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="rtable w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                     <th className="py-3.5 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
@@ -376,7 +375,7 @@ export function RosterCheckView({
                             onStatusFilterChange('all');
                             setDietaryFilter('all');
                           }}
-                          className="px-4 py-2 text-xs font-medium text-[#E11D48] border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer"
+                          className="px-4 py-2 text-xs font-medium text-brand border border-rose-200 rounded-xl hover:bg-rose-50 cursor-pointer"
                         >
                           ล้างคำค้นหา
                         </button>
@@ -423,7 +422,7 @@ export function RosterCheckView({
                                   เข้าร่วมงาน
                                 </span>
                                 {rsvp.checkedIn && (
-                                  <div className="text-[11px] text-[#4F46E5] font-medium">
+                                  <div className="text-[11px] text-brand font-medium">
                                     เช็กอินหน้างานแล้ว
                                   </div>
                                 )}
@@ -436,7 +435,7 @@ export function RosterCheckView({
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3 text-xs text-slate-600">
+                          <td data-empty={rsvp ? undefined : true} className="py-3.5 px-3 text-xs text-slate-600">
                             {!rsvp ? (
                               <span className="text-slate-300">—</span>
                             ) : (
@@ -493,10 +492,10 @@ export function RosterCheckView({
                                 onClick={() => onOpenStaffRsvp(staff.id)}
                                 className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                   !rsvp
-                                    ? 'bg-[#E11D48] text-white hover:bg-[#BE123C]'
+                                    ? 'bg-brand text-white hover:bg-brandstrong'
                                     : isEditable
                                       ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                                      : 'border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                 }`}
                               >
                                 {!rsvp

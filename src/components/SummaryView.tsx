@@ -18,12 +18,12 @@ interface SummaryViewProps {
 }
 
 const DIETARY_BAR_COLORS: Record<DietaryPreference, string> = {
-  normal: 'bg-[#0EA5E9]',
-  halal: 'bg-[#10B981]',
-  no_pork: 'bg-[#F59E0B]',
-  vegetarian: 'bg-[#8B5CF6]',
-  seafood_allergy: 'bg-[#EC4899]',
-  other: 'bg-[#6366F1]',
+  normal: 'bg-brand',
+  halal: 'bg-brand',
+  no_pork: 'bg-brand',
+  vegetarian: 'bg-brand',
+  seafood_allergy: 'bg-brand',
+  other: 'bg-brand',
 };
 
 function formatPercent(count: number, total: number): string {
@@ -128,7 +128,7 @@ export function SummaryView({
       </div>
 
       {/* Action Bar */}
-      <div className="bg-white/80 backdrop-blur-md border border-white/80 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 no-print">
+      <div className="bg-ivory rounded-3xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-xl font-semibold text-slate-900">
             สรุปยอดผู้เข้าร่วมงานและรายงาน
@@ -157,7 +157,7 @@ export function SummaryView({
                 onClick={() => downloadRosterCsv(STAFF_ROSTER, rsvpsByStaffId, 'all_177')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#0EA5E9]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                 ส่งออกทั้งหมด 177 ท่าน (CSV)
               </button>
             </>
@@ -166,7 +166,7 @@ export function SummaryView({
             <button
               type="button"
               onClick={() => setShowPrintSheet(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/80 text-xs font-semibold text-[#E11D48] hover:bg-rose-100/80 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/80 text-xs font-semibold text-brand hover:bg-rose-100/80 transition-colors cursor-pointer whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
               พิมพ์ใบรายชื่อ (A4)
@@ -175,7 +175,7 @@ export function SummaryView({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9] text-white text-xs font-medium shadow-sm shadow-indigo-500/20 hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand text-white text-xs font-medium shadow-sm shadow-indigo-500/20 hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             พิมพ์สรุปยอด
@@ -251,12 +251,12 @@ export function SummaryView({
           </div>
         </div>
 
-        <div className="lg:col-span-8 bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-rose-100/70 overflow-hidden">
+        <div className="lg:col-span-8 bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl grid grid-cols-2 divide-x divide-rose-100/70 overflow-hidden">
           <div className="divide-y divide-rose-100/70">
-            <div className="p-6 bg-gradient-to-br from-emerald-50/75 to-white/40">
+            <div className="p-4 sm:p-6 bg-gradient-to-br from-emerald-50/75 to-white/40">
               <div className="text-xs font-medium text-emerald-800">ยืนยันเข้าร่วมงาน</div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold text-emerald-600 font-mono tabular-nums">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl sm:text-4xl font-semibold text-emerald-600 font-mono tabular-nums">
                   {loadingRsvps ? '—' : stats.attending}
                 </span>
                 <span className="text-sm text-slate-600">ท่าน</span>
@@ -266,10 +266,10 @@ export function SummaryView({
               </div>
             </div>
 
-            <div className="p-6 bg-gradient-to-br from-amber-50/75 to-white/40">
+            <div className="p-4 sm:p-6 bg-gradient-to-br from-amber-50/75 to-white/40">
               <div className="text-xs font-medium text-amber-800">ยังไม่แจ้งความประสงค์</div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold text-amber-600 font-mono tabular-nums">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl sm:text-4xl font-semibold text-amber-600 font-mono tabular-nums">
                   {loadingRsvps ? '—' : stats.pending}
                 </span>
                 <span className="text-sm text-slate-600">ท่าน</span>
@@ -281,10 +281,10 @@ export function SummaryView({
           </div>
 
           <div className="divide-y divide-rose-100/70">
-            <div className="p-6 bg-gradient-to-br from-rose-50/75 to-white/40">
+            <div className="p-4 sm:p-6 bg-gradient-to-br from-rose-50/75 to-white/40">
               <div className="text-xs font-medium text-rose-800">ไม่สะดวกเข้าร่วม</div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold text-rose-600 font-mono tabular-nums">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl sm:text-4xl font-semibold text-rose-600 font-mono tabular-nums">
                   {loadingRsvps ? '—' : stats.notAttending}
                 </span>
                 <span className="text-sm text-slate-600">ท่าน</span>
@@ -294,10 +294,10 @@ export function SummaryView({
               </div>
             </div>
 
-            <div className="p-6 bg-gradient-to-br from-indigo-50/75 to-sky-50/40">
+            <div className="p-4 sm:p-6 bg-gradient-to-br from-indigo-50/75 to-sky-50/40">
               <div className="text-xs font-medium text-indigo-800">ความคืบหน้าการตอบรับทั้งหมด</div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold text-[#4F46E5] font-mono tabular-nums">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-3xl sm:text-4xl font-semibold text-brand font-mono tabular-nums">
                   {loadingRsvps ? '—' : stats.responded}
                 </span>
                 <span className="text-sm text-slate-600 font-mono tabular-nums">
@@ -306,7 +306,7 @@ export function SummaryView({
               </div>
               <div className="mt-2.5 h-2 w-full bg-white/80 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#FF4D6D] via-[#F59E0B] to-[#0EA5E9] transition-all duration-300"
+                  className="h-full bg-brand transition-all duration-300"
                   style={{
                     width: `${Math.min(100, (stats.responded / stats.total) * 100)}%`,
                   }}
@@ -352,7 +352,7 @@ export function SummaryView({
                     {opt.shortLabel}
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <div className="w-28 h-2 bg-slate-100 rounded-full overflow-hidden hidden sm:block">
+                    <div className="w-20 sm:w-28 h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${DIETARY_BAR_COLORS[opt.value]}`}
                         style={{ width: `${pct}%` }}
@@ -390,7 +390,7 @@ export function SummaryView({
               </div>
             ) : (
               <div className="overflow-x-auto flex-1">
-                <table className="w-full text-left border-collapse">
+                <table className="rtable w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                       <th className="py-3 pl-5 pr-3 w-16 text-right font-mono">ลำดับ</th>

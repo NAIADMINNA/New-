@@ -61,6 +61,7 @@ export function AdminSettingsView({
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
   const [dietaryFilter, setDietaryFilter] = useState<string>('all');
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [visibleRows, setVisibleRows] = useState(30);
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
@@ -214,13 +215,9 @@ export function AdminSettingsView({
     <div className="space-y-6 animate-gentle-in">
       {/* Admin Mode Settings & Quick Export Panel */}
       <section className="bg-white/88 backdrop-blur-md border border-white/85 shadow-lg shadow-rose-950/6 rounded-3xl overflow-hidden no-print">
-        <div
-          className="h-1.5 w-full bg-gradient-to-r from-[#4F46E5] via-[#EC4899] to-[#F59E0B]"
-          aria-hidden="true"
-        />
         <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-brand flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
@@ -247,7 +244,7 @@ export function AdminSettingsView({
               </span>
               <span
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                  adminModeEnabled ? 'bg-[#4F46E5]' : 'bg-slate-300'
+                  adminModeEnabled ? 'bg-brand' : 'bg-slate-300'
                 }`}
               >
                 <span
@@ -267,7 +264,7 @@ export function AdminSettingsView({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-[#E11D48] shrink-0" aria-hidden="true" />
+              <CalendarClock className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-slate-900">
                 กำหนดวันสิ้นสุดในการรับคำตอบ
               </h3>
@@ -297,7 +294,7 @@ export function AdminSettingsView({
                 required
                 value={deadlineDate}
                 onChange={(e) => setDeadlineDate(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
@@ -314,7 +311,7 @@ export function AdminSettingsView({
                 required
                 value={deadlineTime}
                 onChange={(e) => setDeadlineTime(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
@@ -347,7 +344,7 @@ export function AdminSettingsView({
               <button
                 type="submit"
                 disabled={savingDeadline}
-                className="w-full h-10 px-4 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                className="w-full h-10 px-4 rounded-xl bg-brand hover:bg-brandstrong text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
                 {savingDeadline ? 'กำลังบันทึก...' : 'บันทึกกำหนดการ'}
               </button>
@@ -401,7 +398,7 @@ export function AdminSettingsView({
               onClick={() => downloadRosterCsv(STAFF_ROSTER, rsvpsByStaffId, 'all_177')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-[#0EA5E9]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
               ทั้งหมด 177 ท่าน (CSV)
             </button>
             <button
@@ -412,13 +409,13 @@ export function AdminSettingsView({
               disabled={filteredStaff.length === 0}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-[#8B5CF6]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
               ตามที่กรอง ({filteredStaff.length})
             </button>
             <button
               type="button"
               onClick={() => setShowPrintSheet(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9] text-white text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand text-white text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               พิมพ์ใบรายชื่อ (A4)
@@ -452,7 +449,7 @@ export function AdminSettingsView({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="rtable w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                   <th className="py-3 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
@@ -513,14 +510,14 @@ export function AdminSettingsView({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ค้นหาชื่อ-สกุล หรือเลขลำดับในรายชื่อทั้งหมด..."
                 aria-label="ค้นหารายชื่อในระบบจัดการผู้ดูแล"
-                className="w-full h-11 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+                className="w-full h-11 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="ล้างคำค้นหา"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-3 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -532,7 +529,7 @@ export function AdminSettingsView({
                 value={dietaryFilter}
                 onChange={(e) => setDietaryFilter(e.target.value)}
                 aria-label="กรองตามประเภทอาหาร"
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
               >
                 <option value="all">ประเภทอาหาร: ทั้งหมด</option>
                 {DIETARY_OPTIONS.map((opt) => (
@@ -560,7 +557,7 @@ export function AdminSettingsView({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                   statusFilter === tab.id
-                    ? 'bg-white text-[#4F46E5] shadow-xs'
+                    ? 'bg-white text-brand shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -577,7 +574,7 @@ export function AdminSettingsView({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="rtable w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                 <th className="py-3.5 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
@@ -615,12 +612,14 @@ export function AdminSettingsView({
                   </td>
                 </tr>
               ) : (
-                filteredStaff.map((staff) => {
+                filteredStaff.map((staff, rowIndex) => {
                   const rsvp = rsvpsByStaffId[staff.id];
                   return (
                     <tr
                       key={staff.id}
-                      className="hover:bg-slate-50/80 transition-colors align-middle"
+                      className={`hover:bg-slate-50/80 transition-colors align-middle ${
+                        rowIndex >= visibleRows ? '!hidden print:!table-row' : ''
+                      }`}
                     >
                       <td className="py-3.5 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
                         {String(staff.seq).padStart(3, '0')}
@@ -654,7 +653,7 @@ export function AdminSettingsView({
                               เข้าร่วมงาน
                             </span>
                             {rsvp.checkedIn && (
-                              <div className="text-[11px] text-[#4F46E5] font-medium">
+                              <div className="text-[11px] text-brand font-medium">
                                 เช็กอินหน้างานแล้ว
                               </div>
                             )}
@@ -667,7 +666,7 @@ export function AdminSettingsView({
                         )}
                       </td>
 
-                      <td className="py-3.5 px-3 text-xs text-slate-600">
+                      <td data-empty={rsvp ? undefined : true} className="py-3.5 px-3 text-xs text-slate-600">
                         {!rsvp ? (
                           <span className="text-slate-300">—</span>
                         ) : (
@@ -724,7 +723,7 @@ export function AdminSettingsView({
                             onClick={() => onOpenStaffRsvp(staff.id)}
                             className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                               !rsvp
-                                ? 'bg-[#E11D48] text-white hover:bg-[#BE123C]'
+                                ? 'bg-brand text-white hover:bg-brandstrong'
                                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                             }`}
                           >
@@ -739,6 +738,17 @@ export function AdminSettingsView({
             </tbody>
           </table>
         </div>
+        {filteredStaff.length > visibleRows && (
+          <div className="p-4 border-t border-slate-100 flex justify-center no-print">
+            <button
+              type="button"
+              onClick={() => setVisibleRows((n) => n + 30)}
+              className="min-h-11 px-5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              แสดงเพิ่ม (เหลืออีก {filteredStaff.length - visibleRows} ท่าน)
+            </button>
+          </div>
+        )}
       </section>
 
       <PrintableRosterSheetModal

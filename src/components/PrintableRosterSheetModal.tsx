@@ -134,7 +134,7 @@ export function PrintableRosterSheetModal({
       <div className="no-print w-full max-w-[210mm] mb-4 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 space-y-3 sticky top-0 z-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#0EA5E9] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
               <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -161,7 +161,7 @@ export function PrintableRosterSheetModal({
               type="button"
               onClick={() => window.print()}
               disabled={selectedList.length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#F97316] text-white text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               สั่งพิมพ์ / บันทึก PDF
@@ -224,7 +224,7 @@ export function PrintableRosterSheetModal({
               onClick={() => setLayout('signin')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 layout === 'signin'
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-brand text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -235,7 +235,7 @@ export function PrintableRosterSheetModal({
               onClick={() => setLayout('summary')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 layout === 'summary'
-                  ? 'bg-[#4F46E5] text-white'
+                  ? 'bg-brand text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
