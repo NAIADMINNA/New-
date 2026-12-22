@@ -42,10 +42,25 @@ function MainAppContent() {
     signOutUser,
     clearAuthError,
   } = useAuth();
-  const { rsvpsByStaffId, loading, error, upsertLocalRsvp, removeLocalRsvp } = useRsvps(
-    authReady,
-    isAdmin
-  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>(tabFromHash);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+  const [rosterStatusFilter, setRosterStatusFilter] = useState<StatusFilterValue>('all');
+  const [adminModeEnabled, setAdminModeEnabled] = useState(false);
+
+  const needFullList = isAdmin || activeTab === 'summary';
+  const {
+    rsvpsByStaffId,
+    summaryCounts,
+    fullListLoaded,
+    loading,
+    loadingStaffId,
+    quotaExceeded,
+    error,
+    loadStaffRsvp,
+    loadStaffRsvps,
+    upsertLocalRsvp,
+    removeLocalRsvp,
+  } = useRsvps(authReady, isAdmin, needFullList);
   const deadlineState = useEventSettings(authReady, isAdmin);
   const {
     extraStaff,
@@ -53,11 +68,6 @@ function MainAppContent() {
     addLocalExtraStaff,
     removeLocalExtraStaff,
   } = useExtraStaff(authReady, isAdmin);
-
-  const [activeTab, setActiveTab] = useState<ActiveTab>(tabFromHash);
-  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
-  const [rosterStatusFilter, setRosterStatusFilter] = useState<StatusFilterValue>('all');
-  const [adminModeEnabled, setAdminModeEnabled] = useState(false);
 
   // Keep the tab in the URL so the phone's back button and shared links work.
   useEffect(() => {
@@ -86,6 +96,18 @@ function MainAppContent() {
   const totalStaffCount = allStaff.length;
 
   const quickSummary = useMemo(() => {
+    if (!fullListLoaded && summaryCounts) {
+      const responded = summaryCounts.responded;
+      return {
+        attending: summaryCounts.attending,
+        notAttending: summaryCounts.notAttending,
+        pending: Math.max(0, totalStaffCount - responded),
+        responded,
+        respondedPct: totalStaffCount > 0 ? Math.round((responded / totalStaffCount) * 100) : 0,
+        exactBreakdown: summaryCounts.exactBreakdown,
+      };
+    }
+
     let attending = 0;
     let notAttending = 0;
     for (const staff of allStaff) {
@@ -98,11 +120,12 @@ function MainAppContent() {
     return {
       attending,
       notAttending,
-      pending: totalStaffCount - responded,
+      pending: Math.max(0, totalStaffCount - responded),
       responded,
       respondedPct: totalStaffCount > 0 ? Math.round((responded / totalStaffCount) * 100) : 0,
+      exactBreakdown: true,
     };
-  }, [rsvpsByStaffId, allStaff, totalStaffCount]);
+  }, [rsvpsByStaffId, allStaff, totalStaffCount, fullListLoaded, summaryCounts]);
 
   const handleOpenStaffRsvp = (staffId: string, enableAdminEdit = false) => {
     if (enableAdminEdit && isAdmin) {
@@ -137,19 +160,37 @@ function MainAppContent() {
           </span>
         </div>
         <div className="h-2.5 w-full bg-white/15 rounded-full overflow-hidden flex">
-          <div
-            className="h-full bg-gradient-to-r from-[#34D399] to-[#2DD4BF] transition-all duration-500"
-            style={{ width: `${(quickSummary.attending / totalStaffCount) * 100}%` }}
-          />
-          <div
-            className="h-full bg-gradient-to-r from-[#FB7185] to-[#F43F5E] transition-all duration-500"
-            style={{ width: `${(quickSummary.notAttending / totalStaffCount) * 100}%` }}
-          />
+          {quickSummary.exactBreakdown ? (
+            <>
+              <div
+                className="h-full bg-gradient-to-r from-[#34D399] to-[#2DD4BF] transition-all duration-500"
+                style={{ width: `${totalStaffCount > 0 ? (quickSummary.attending / totalStaffCount) * 100 : 0}%` }}
+              />
+              <div
+                className="h-full bg-gradient-to-r from-[#FB7185] to-[#F43F5E] transition-all duration-500"
+                style={{ width: `${totalStaffCount > 0 ? (quickSummary.notAttending / totalStaffCount) * 100 : 0}%` }}
+              />
+            </>
+          ) : (
+            <div
+              className="h-full bg-gradient-to-r from-[#34D399] to-[#FBBF24] transition-all duration-500"
+              style={{ width: `${totalStaffCount > 0 ? (quickSummary.responded / totalStaffCount) * 100 : 0}%` }}
+            />
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs tabular-nums">
-          <span className="text-[#6EE7B7]">เข้าร่วม {loading ? '—' : quickSummary.attending}</span>
-          <span className="text-[#FDA4AF]">ไม่สะดวก {loading ? '—' : quickSummary.notAttending}</span>
-          <span className="text-white/80">ยังไม่แจ้ง {loading ? '—' : quickSummary.pending}</span>
+          {quickSummary.exactBreakdown ? (
+            <>
+              <span className="text-[#6EE7B7]">เข้าร่วม {loading ? '—' : quickSummary.attending}</span>
+              <span className="text-[#FDA4AF]">ไม่สะดวก {loading ? '—' : quickSummary.notAttending}</span>
+              <span className="text-white/80">ยังไม่แจ้ง {loading ? '—' : quickSummary.pending}</span>
+            </>
+          ) : (
+            <>
+              <span className="text-[#6EE7B7]">แจ้งแล้ว {loading ? '—' : quickSummary.responded}</span>
+              <span className="text-white/80">ยังไม่แจ้ง {loading ? '—' : quickSummary.pending}</span>
+            </>
+          )}
         </div>
       </div>
     </>
@@ -260,15 +301,42 @@ function MainAppContent() {
         </div>
       )}
 
+      {quotaExceeded && (
+        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 no-print">
+          <div
+            role="alert"
+            className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 leading-relaxed flex flex-wrap items-center justify-between gap-2"
+          >
+            <span>
+              ขณะนี้โควตาการอ่านข้อมูลรายวันของฐานข้อมูลเต็มชั่วคราว (ระบบจะรีเซ็ตอัตโนมัติเวลาประมาณ 14:00–15:00 น. ตามเวลาประเทศไทย)
+            </span>
+            {isAdmin && (
+              <a
+                href="https://console.firebase.google.com/project/newyear2027-98df7/firestore/databases/-default-/data"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-amber-950 underline underline-offset-2 hover:text-brand shrink-0"
+              >
+                เปิด Firebase Console
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Main Content Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 print-full">
         {activeTab === 'rsvp' && (
           <RsvpView
             staffRoster={allStaff}
             rsvpsByStaffId={rsvpsByStaffId}
+            fullListLoaded={fullListLoaded}
             loadingRsvps={loading}
+            loadingStaffId={loadingStaffId}
             selectedStaffId={selectedStaffId}
             onSelectStaff={setSelectedStaffId}
+            onLoadStaffRsvp={loadStaffRsvp}
             adminModeEnabled={adminModeEnabled}
             deadlineState={deadlineState}
             onRsvpSaved={upsertLocalRsvp}
@@ -280,10 +348,13 @@ function MainAppContent() {
           <RosterCheckView
             staffRoster={allStaff}
             rsvpsByStaffId={rsvpsByStaffId}
+            fullListLoaded={fullListLoaded}
+            summaryCounts={summaryCounts}
             loadingRsvps={loading}
             statusFilter={rosterStatusFilter}
             onStatusFilterChange={setRosterStatusFilter}
             onOpenStaffRsvp={(id) => handleOpenStaffRsvp(id, false)}
+            onLoadStaffRsvps={loadStaffRsvps}
             adminModeEnabled={adminModeEnabled}
           />
         )}

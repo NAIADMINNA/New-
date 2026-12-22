@@ -10,8 +10,8 @@ import {
 } from '../lib/settingsService';
 import { RSVP_LIMITS } from '../types/rsvp';
 
-const SETTINGS_CACHE_KEY = 'ny2570_settings_cache_v1';
-const SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache for non-admin reads
+const SETTINGS_CACHE_KEY = 'ny2570_newyear2027_settings_cache_v1';
+const SETTINGS_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes cache for non-admin reads
 
 interface CachedSettingsPayload {
   savedAt: number;

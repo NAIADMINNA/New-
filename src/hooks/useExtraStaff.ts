@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, getDocs, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { STAFF_ROSTER, type StaffMember } from '../data/staffRoster';
 import { db } from '../lib/firebase';
 import {
@@ -8,8 +8,8 @@ import {
 } from '../lib/extraStaffService';
 import { RSVP_LIMITS } from '../types/rsvp';
 
-const EXTRA_STAFF_CACHE_KEY = 'ny2570_extra_staff_cache_v1';
-const EXTRA_STAFF_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache for guests
+const EXTRA_STAFF_CACHE_KEY = 'ny2570_newyear2027_extra_staff_cache_v1';
+const EXTRA_STAFF_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes cache for guests
 
 interface CachedExtraStaffPayload {
   savedAt: number;
@@ -55,7 +55,7 @@ function writeExtraStaffCache(members: StaffMember[]): void {
   }
 }
 
-export function useExtraStaff(authReady: boolean, realtimeEnabled: boolean) {
+export function useExtraStaff(authReady: boolean, bypassCache: boolean) {
   const [extraStaff, setExtraStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -79,43 +79,18 @@ export function useExtraStaff(authReady: boolean, realtimeEnabled: boolean) {
   useEffect(() => {
     if (!authReady) return;
 
+    const cached = readExtraStaffCache();
+    if (!bypassCache && cached?.isFresh) {
+      setExtraStaff(cached.items);
+      setLoading(false);
+      return;
+    }
+
     const extraQuery = query(
       collection(db, 'extraStaff'),
       where('eventId', '==', RSVP_LIMITS.EVENT_ID),
       limit(200)
     );
-
-    if (realtimeEnabled) {
-      const unsubscribe = onSnapshot(
-        extraQuery,
-        (snapshot) => {
-          const list: StaffMember[] = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data() as ExtraStaffRecord;
-            if (typeof data.staffSeq === 'number' && typeof data.fullName === 'string') {
-              list.push(extraStaffRecordToMember(data));
-            }
-          });
-          list.sort((a, b) => a.seq - b.seq);
-          setExtraStaff(list);
-          writeExtraStaffCache(list);
-          setLoading(false);
-        },
-        () => {
-          const cached = readExtraStaffCache();
-          if (cached) setExtraStaff(cached.items);
-          setLoading(false);
-        }
-      );
-      return unsubscribe;
-    }
-
-    const cached = readExtraStaffCache();
-    if (cached?.isFresh) {
-      setExtraStaff(cached.items);
-      setLoading(false);
-      return;
-    }
 
     let cancelled = false;
     getDocs(extraQuery)
@@ -142,7 +117,7 @@ export function useExtraStaff(authReady: boolean, realtimeEnabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [authReady, realtimeEnabled]);
+  }, [authReady, bypassCache]);
 
   const allStaff = useMemo(() => {
     if (extraStaff.length === 0) return STAFF_ROSTER;

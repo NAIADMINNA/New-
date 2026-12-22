@@ -46,9 +46,12 @@ import type { EventDeadlineState } from '../hooks/useEventSettings';
 interface RsvpViewProps {
   staffRoster: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
+  fullListLoaded: boolean;
   loadingRsvps: boolean;
+  loadingStaffId: string | null;
   selectedStaffId: string | null;
   onSelectStaff: (staffId: string | null) => void;
+  onLoadStaffRsvp?: (staffId: string) => void;
   adminModeEnabled: boolean;
   deadlineState: EventDeadlineState;
   onRsvpSaved?: (staffId: string, record: RsvpRecord) => void;
@@ -60,9 +63,12 @@ const MAX_VISIBLE_RESULTS = 10;
 export function RsvpView({
   staffRoster,
   rsvpsByStaffId,
+  fullListLoaded,
   loadingRsvps,
+  loadingStaffId,
   selectedStaffId,
   onSelectStaff,
+  onLoadStaffRsvp,
   adminModeEnabled,
   deadlineState,
   onRsvpSaved,
@@ -86,8 +92,6 @@ export function RsvpView({
     text: string;
   } | null>(null);
 
-  const [confirming, setConfirming] = useState(false);
-  const submitRef = useRef<HTMLButtonElement>(null);
   const formPanelRef = useRef<HTMLDivElement>(null);
 
   const selectedStaff: StaffMember | null = useMemo(() => {
@@ -114,18 +118,6 @@ export function RsvpView({
       setIsEditingPass(true);
     }
   }, [selectedStaffId, selectedRsvp?.status, selectedRsvp?.dietary, selectedRsvp?.note]);
-
-  // Any change to the answer asks for confirmation again.
-  useEffect(() => {
-    setConfirming(false);
-  }, [selectedStaffId, status, dietary, note]);
-
-  // Keep the final confirm button on screen.
-  useEffect(() => {
-    if (confirming) {
-      submitRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [confirming]);
 
   // On phones the form replaces the search list, so bring it into view.
   useEffect(() => {
@@ -166,8 +158,17 @@ export function RsvpView({
     return isAdminActive;
   }, [selectedStaff, selectedRsvp, isAdminActive, isLockedByDeadline]);
 
+  useEffect(() => {
+    if (selectedStaffId && !fullListLoaded) {
+      onLoadStaffRsvp?.(selectedStaffId);
+    }
+  }, [selectedStaffId, fullListLoaded, onLoadStaffRsvp]);
+
   const handleChooseStaff = (staffId: string) => {
     onSelectStaff(staffId);
+    if (!fullListLoaded) {
+      onLoadStaffRsvp?.(staffId);
+    }
     if (staffId === selectedStaffId) {
       formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -177,11 +178,6 @@ export function RsvpView({
     e.preventDefault();
     if (!selectedStaff) return;
     if (!canEditSelected) return;
-    // Guests cannot edit after saving, so show what will be sent first.
-    if (!selectedRsvp && !isAdminActive && !confirming) {
-      setConfirming(true);
-      return;
-    }
 
     setSubmitting(true);
     setFeedback(null);
@@ -313,7 +309,7 @@ export function RsvpView({
                   พิมพ์อย่างน้อย 2 ตัวอักษร ระบบจะแสดงเฉพาะรายชื่อที่ตรงกัน ไม่แสดงรายชื่อทั้งหมด
                 </p>
               </div>
-            ) : loadingRsvps ? (
+            ) : loadingRsvps && fullListLoaded ? (
               <div className="divide-y divide-slate-100">
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
@@ -393,10 +389,16 @@ export function RsvpView({
 
                         <div className="shrink-0 text-right">
                           {!rsvp ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap">
-                              <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                              ยังไม่แจ้ง
-                            </span>
+                            fullListLoaded ? (
+                              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap">
+                                <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                                ยังไม่แจ้ง
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand/85 whitespace-nowrap">
+                                เลือกรายชื่อ
+                              </span>
+                            )
                           ) : rsvp.status === 'attending' ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 whitespace-nowrap">
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -493,7 +495,13 @@ export function RsvpView({
                   </div>
                 </div>
 
-                {showDigitalPass && selectedRsvp ? (
+                {loadingStaffId === selectedStaff.id ? (
+                  <div className="py-8 space-y-3 animate-pulse">
+                    <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                    <div className="h-24 w-full bg-slate-100 rounded-2xl" />
+                    <div className="h-11 w-full bg-slate-100 rounded-xl" />
+                  </div>
+                ) : showDigitalPass && selectedRsvp ? (
                   <div className="space-y-4 animate-gentle-in">
                     {selectedRsvp.status === 'attending' ? (
                       <div className="relative overflow-hidden rounded-2xl bg-deep text-white p-5 border border-indigo-400/30 space-y-4">
@@ -821,27 +829,10 @@ export function RsvpView({
                       </div>
                     )}
 
-                    {!selectedRsvp && !isAdminActive && !confirming && (
+                    {!selectedRsvp && !isAdminActive && (
                       <p className="text-xs text-slate-500 leading-relaxed">
                         เมื่อบันทึกคำตอบแล้วจะไม่สามารถแก้ไขด้วยตนเองได้
                       </p>
-                    )}
-
-                    {confirming && (
-                      <div role="alert" className="p-4 rounded-xl bg-amber-50 border-2 border-amber-400 space-y-1 text-sm text-slate-900">
-                        <div className="font-bold">ตรวจสอบก่อนบันทึก (แก้ไขเองภายหลังไม่ได้)</div>
-                        <div>ชื่อ: {selectedStaff.fullName}</div>
-                        <div>คำตอบ: {status === 'attending' ? 'เข้าร่วมงาน' : 'ไม่สะดวกเข้าร่วม'}</div>
-                        {status === 'attending' && <div>อาหาร: {DIETARY_LABEL_MAP[dietary]}</div>}
-                        {note.trim() && <div className="break-words">หมายเหตุ: {note}</div>}
-                        <button
-                          type="button"
-                          onClick={() => setConfirming(false)}
-                          className="min-h-10 font-medium text-brand underline cursor-pointer"
-                        >
-                          กลับไปแก้ไข
-                        </button>
-                      </div>
                     )}
 
                     <div className="flex items-center gap-2.5 pt-1">
@@ -855,18 +846,15 @@ export function RsvpView({
                         </button>
                       )}
                       <button
-                        ref={submitRef}
                         type="submit"
                         disabled={submitting}
-                        className="flex-1 scroll-mb-24 py-3 px-4 rounded-xl bg-brand text-white text-sm font-medium hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer"
+                        className="flex-1 py-3 px-4 rounded-xl bg-brand text-white text-sm font-medium hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer"
                       >
                         {submitting
                           ? 'กำลังบันทึกข้อมูล...'
                           : selectedRsvp
                             ? 'บันทึกการแก้ไข'
-                            : confirming
-                              ? 'ยืนยันบันทึกคำตอบ'
-                              : 'ตรวจสอบและยืนยัน'}
+                            : 'บันทึกคำตอบ'}
                       </button>
                     </div>
                   </form>

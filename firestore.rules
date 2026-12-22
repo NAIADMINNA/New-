@@ -134,7 +134,7 @@ service cloud.firestore {
     // RSVPs collection: /rsvps/{staffId}
     match /rsvps/{staffId} {
       allow get: if isValidStaffId(staffId)
-        && existing().eventId == 'ny2570';
+        && (resource == null || existing().eventId == 'ny2570');
 
       allow list: if existing().eventId == 'ny2570';
 
@@ -181,7 +181,7 @@ service cloud.firestore {
     // Admin-added extra staff: /extraStaff/{staffId}
     match /extraStaff/{staffId} {
       allow get: if isValidStaffId(staffId)
-        && existing().eventId == 'ny2570';
+        && (resource == null || existing().eventId == 'ny2570');
 
       allow list: if existing().eventId == 'ny2570';
 

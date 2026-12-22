@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
@@ -26,6 +26,8 @@ import {
   validateStaffSearchQuery,
 } from '../utils/thaiName';
 
+import type { RsvpSummaryCounts } from '../hooks/useRsvps';
+
 export type StatusFilterValue =
   | 'all'
   | 'attending'
@@ -36,10 +38,13 @@ export type StatusFilterValue =
 interface RosterCheckViewProps {
   staffRoster: StaffMember[];
   rsvpsByStaffId: Record<string, RsvpRecord>;
+  fullListLoaded: boolean;
+  summaryCounts: RsvpSummaryCounts | null;
   loadingRsvps: boolean;
   statusFilter: StatusFilterValue;
   onStatusFilterChange: (value: StatusFilterValue) => void;
   onOpenStaffRsvp: (staffId: string) => void;
+  onLoadStaffRsvps?: (staffIds: string[]) => void;
   adminModeEnabled: boolean;
 }
 
@@ -48,10 +53,13 @@ const MAX_PUBLIC_RESULTS = 15;
 export function RosterCheckView({
   staffRoster,
   rsvpsByStaffId,
+  fullListLoaded,
+  summaryCounts,
   loadingRsvps,
   statusFilter,
   onStatusFilterChange,
   onOpenStaffRsvp,
+  onLoadStaffRsvps,
   adminModeEnabled,
 }: RosterCheckViewProps) {
   const { user, isAdmin } = useAuth();
@@ -64,6 +72,16 @@ export function RosterCheckView({
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
   const counts = useMemo(() => {
+    if (!fullListLoaded && summaryCounts) {
+      return {
+        all: staffRoster.length,
+        attending: summaryCounts.attending,
+        notAttending: summaryCounts.notAttending,
+        pending: Math.max(0, staffRoster.length - summaryCounts.responded),
+        checkedIn: 0,
+      };
+    }
+
     let attending = 0;
     let notAttending = 0;
     let checkedIn = 0;
@@ -81,10 +99,10 @@ export function RosterCheckView({
       all: staffRoster.length,
       attending,
       notAttending,
-      pending: staffRoster.length - attending - notAttending,
+      pending: Math.max(0, staffRoster.length - attending - notAttending),
       checkedIn,
     };
-  }, [rsvpsByStaffId, staffRoster]);
+  }, [rsvpsByStaffId, staffRoster, fullListLoaded, summaryCounts]);
 
   const searchValidation = useMemo(
     () => validateStaffSearchQuery(searchQuery),
@@ -151,6 +169,15 @@ export function RosterCheckView({
     if (isAdminActive && adminShowAll) return filteredStaff;
     return filteredStaff.slice(0, MAX_PUBLIC_RESULTS);
   }, [filteredStaff, isAdminActive, adminShowAll]);
+
+  useEffect(() => {
+    if (fullListLoaded || !onLoadStaffRsvps || displayedStaff.length === 0) return;
+    const ids = displayedStaff.map((s) => s.id);
+    const timer = window.setTimeout(() => {
+      onLoadStaffRsvps(ids);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [displayedStaff, fullListLoaded, onLoadStaffRsvps]);
 
   const handleToggleCheckIn = async (staffId: string, current: boolean) => {
     if (!isAdmin) return;
