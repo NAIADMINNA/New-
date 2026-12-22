@@ -92,10 +92,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError(null);
+      } else if (code === 'auth/unauthorized-domain') {
+        const currentHost = window.location.hostname;
+        setAuthError(
+          `โดเมน "${currentHost}" ยังไม่ได้อนุญาตใน Firebase Authentication กรุณาเพิ่มโดเมนนี้ใน Firebase Console → Authentication → Settings → Authorized domains`
+        );
       } else if (code === 'auth/popup-blocked') {
-        setAuthError('เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+        setAuthError('เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ กรุณาอนุญาตป๊อปอัป หรือเปิดลิงก์ด้วยเบราว์เซอร์ Chrome / Safari โดยตรง');
+      } else if (
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/web-storage-unsupported'
+      ) {
+        setAuthError('เบราว์เซอร์นี้ไม่รองรับการเข้าสู่ระบบด้วย Google (เช่น เปิดผ่านแอป LINE/Facebook) กรุณาเปิดลิงก์ใน Chrome หรือ Safari');
       } else {
-        setAuthError('ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
+        setAuthError(
+          code
+            ? `ไม่สามารถเข้าสู่ระบบด้วย Google ได้ (${code}) กรุณาลองใหม่อีกครั้ง`
+            : 'ไม่สามารถเข้าสู่ระบบด้วย Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
+        );
       }
     } finally {
       setSigningIn(false);
