@@ -218,7 +218,6 @@ export function AdminNotificationCenter({
                       )}
                     </div>
                     <div className="text-[10px] text-slate-400 tabular-nums">
-                      ลำดับที่ {String(item.staffSeq).padStart(3, '0')} ·{' '}
                       {formatRelativeThaiTime(item.timestampMs)}
                     </div>
                   </div>

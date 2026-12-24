@@ -288,9 +288,6 @@ export function PrintableRosterSheetModal({
                 <th className="border border-slate-400 px-2 py-2 text-center font-semibold w-10">
                   ที่
                 </th>
-                <th className="border border-slate-400 px-2 py-2 text-center font-semibold w-16">
-                  เลขลำดับ
-                </th>
                 <th className="border border-slate-400 px-3 py-2 text-left font-semibold">
                   ชื่อ - นามสกุล
                 </th>
@@ -335,9 +332,6 @@ export function PrintableRosterSheetModal({
                   <tr key={staff.id} className="print-row">
                     <td className="border border-slate-400 px-2 py-2.5 text-center font-mono tabular-nums text-slate-700">
                       {index + 1}
-                    </td>
-                    <td className="border border-slate-400 px-2 py-2.5 text-center font-mono tabular-nums text-slate-600">
-                      {String(staff.seq).padStart(3, '0')}
                     </td>
                     <td className="border border-slate-400 px-3 py-2.5 font-medium text-slate-950">
                       {staff.fullName}

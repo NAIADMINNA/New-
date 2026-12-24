@@ -399,8 +399,7 @@ export function SummaryView({
                 <table className="rtable w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                      <th className="py-3 pl-5 pr-3 w-16 text-right font-mono">ลำดับ</th>
-                      <th className="py-3 px-3">ชื่อ-สกุล</th>
+                      <th className="py-3 pl-5 pr-3">ชื่อ-สกุล</th>
                       <th className="py-3 px-3">ประเภทอาหาร</th>
                       <th className="py-3 pl-3 pr-5">หมายเหตุ</th>
                     </tr>
@@ -408,10 +407,7 @@ export function SummaryView({
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {stats.specialDietaryList.map((item) => (
                       <tr key={item.seq}>
-                        <td className="py-3 pl-5 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
-                          {String(item.seq).padStart(3, '0')}
-                        </td>
-                        <td className="py-3 px-3 font-medium text-slate-900">
+                        <td className="py-3 pl-5 pr-3 font-medium text-slate-900">
                           {item.fullName}
                         </td>
                         <td className="py-3 px-3 text-xs font-medium text-amber-700 whitespace-nowrap">

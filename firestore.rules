@@ -51,6 +51,12 @@ service cloud.firestore {
         || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function isRsvpOpenForSelfJoin() {
+      let settingsPath = /databases/$(database)/documents/settings/ny2570;
+      return !exists(settingsPath)
+        || get(settingsPath).data.rsvpClosedManually == false;
+    }
+
     // Schema validation blueprints (synchronized with firebase-blueprint.json)
     function isValidRsvpRecord(data) {
       return data.keys().hasAll([
@@ -167,9 +173,9 @@ service cloud.firestore {
           || (!isSignedIn() && isGuestSubmitterId(incoming().submittedByUid))
         );
 
-      // Once an RSVP is submitted, only admins may modify details or toggle on-site check-in
-      allow update: if isVerifiedUser()
-        && isValidStaffId(staffId)
+      // Once an RSVP is submitted, admins may modify/check-in anytime;
+      // while RSVP is still open, a staff member who declined ('not_attending') may switch to 'attending'.
+      allow update: if isValidStaffId(staffId)
         && isValidRsvpRecord(incoming())
         && incoming().updatedAt == request.time
         && incoming().createdAt == existing().createdAt
@@ -183,12 +189,21 @@ service cloud.firestore {
         && incoming().submittedByName == existing().submittedByName
         && (
           // Action 1: Admin edits RSVP intention, dietary, or note
-          (isAdmin()
+          (isVerifiedUser()
+            && isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
           ||
-          // Action 2: Admin toggles on-site check-in at Ploen Pordee Restaurant
-          (isAdmin()
+          // Action 2: Admin toggles on-site check-in
+          (isVerifiedUser()
+            && isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt']))
+          ||
+          // Action 3: While RSVP is open, a declined ('not_attending') staff member switches to 'attending'
+          (isRsvpOpenForSelfJoin()
+            && existing().status == 'not_attending'
+            && incoming().status == 'attending'
+            && incoming().checkedIn == existing().checkedIn
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dietary', 'note', 'updatedAt']))
         );
 
       allow delete: if isVerifiedUser()

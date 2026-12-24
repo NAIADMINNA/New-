@@ -43,7 +43,7 @@ export async function addExtraStaffMember(
   const normalizedIncoming = fullName.toLowerCase();
   const duplicate = allStaff.find((s) => s.fullName.trim().toLowerCase() === normalizedIncoming);
   if (duplicate) {
-    throw new Error(`มีรายชื่อ "${duplicate.fullName}" (ลำดับที่ ${duplicate.seq}) อยู่ในระบบแล้ว`);
+    throw new Error(`มีรายชื่อ "${duplicate.fullName}" อยู่ในระบบแล้ว`);
   }
 
   const maxExistingSeq = allStaff.reduce((max, s) => Math.max(max, s.seq), 177);

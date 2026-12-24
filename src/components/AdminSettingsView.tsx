@@ -320,7 +320,7 @@ export function AdminSettingsView({
       setNewStaffName('');
       setStaffFeedback({
         type: 'success',
-        text: `เพิ่มรายชื่อ "${created.fullName}" (ลำดับที่ ${String(created.seq).padStart(3, '0')}) เรียบร้อยแล้ว`,
+        text: `เพิ่มรายชื่อ "${created.fullName}" เรียบร้อยแล้ว`,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -821,9 +821,6 @@ export function AdminSettingsView({
                     key={member.id}
                     className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
                   >
-                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                      #{String(member.seq).padStart(3, '0')}
-                    </span>
                     <span className="font-medium">{member.fullName}</span>
                     <button
                       type="button"
@@ -920,8 +917,7 @@ export function AdminSettingsView({
             <table className="rtable w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                  <th className="py-3 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
-                  <th className="py-3 px-3">ชื่อ-สกุล</th>
+                  <th className="py-3 pl-6 pr-3">ชื่อ-สกุล</th>
                   <th className="py-3 px-3">ประเภทอาหาร</th>
                   <th className="py-3 pl-3 pr-6">หมายเหตุ</th>
                 </tr>
@@ -929,10 +925,7 @@ export function AdminSettingsView({
               <tbody className="divide-y divide-slate-100 text-sm">
                 {summary.specialDietaryList.map((item) => (
                   <tr key={item.seq}>
-                    <td className="py-3 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
-                      {String(item.seq).padStart(3, '0')}
-                    </td>
-                    <td className="py-3 px-3 font-medium text-slate-900">
+                    <td className="py-3 pl-6 pr-3 font-medium text-slate-900">
                       {item.fullName}
                     </td>
                     <td className="py-3 px-3 text-xs font-medium text-amber-700 whitespace-nowrap">
@@ -976,7 +969,7 @@ export function AdminSettingsView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหาชื่อ-สกุล หรือเลขลำดับในรายชื่อทั้งหมด..."
+                placeholder="ค้นหาชื่อ-สกุลในรายชื่อทั้งหมด..."
                 aria-label="ค้นหารายชื่อในระบบจัดการผู้ดูแล"
                 className="w-full h-11 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
@@ -1045,8 +1038,7 @@ export function AdminSettingsView({
           <table className="rtable w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                <th className="py-3.5 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
-                <th className="py-3.5 px-3 min-w-[240px]">ชื่อ-สกุล</th>
+                <th className="py-3.5 pl-6 pr-3 min-w-[240px]">ชื่อ-สกุล</th>
                 <th className="py-3.5 px-3 whitespace-nowrap min-w-[165px]">สถานะความประสงค์</th>
                 <th className="py-3.5 px-3 min-w-[200px]">อาหาร / หมายเหตุ</th>
                 <th className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap no-print">จัดการ</th>
@@ -1056,10 +1048,7 @@ export function AdminSettingsView({
               {loadingRsvps ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    <td className="py-3.5 pl-6 pr-3 text-right">
-                      <div className="h-3.5 bg-slate-200 rounded w-8 ml-auto" />
-                    </td>
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 pl-6 pr-3">
                       <div className="h-4 bg-slate-200 rounded w-44" />
                     </td>
                     <td className="py-3.5 px-3">
@@ -1075,7 +1064,7 @@ export function AdminSettingsView({
                 ))
               ) : filteredStaff.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-sm text-slate-500">
+                  <td colSpan={4} className="py-12 text-center text-sm text-slate-500">
                     ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่เลือก
                   </td>
                 </tr>
@@ -1089,11 +1078,7 @@ export function AdminSettingsView({
                         rowIndex >= visibleRows ? '!hidden print:!table-row' : ''
                       }`}
                     >
-                      <td className="py-3.5 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
-                        {String(staff.seq).padStart(3, '0')}
-                      </td>
-
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 pl-6 pr-3">
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${getAvatarColorClass(

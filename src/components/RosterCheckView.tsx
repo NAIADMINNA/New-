@@ -46,6 +46,7 @@ interface RosterCheckViewProps {
   onOpenStaffRsvp: (staffId: string) => void;
   onLoadStaffRsvps?: (staffIds: string[]) => void;
   adminModeEnabled: boolean;
+  isRsvpClosed: boolean;
 }
 
 const MAX_PUBLIC_RESULTS = 15;
@@ -61,6 +62,7 @@ export function RosterCheckView({
   onOpenStaffRsvp,
   onLoadStaffRsvps,
   adminModeEnabled,
+  isRsvpClosed,
 }: RosterCheckViewProps) {
   const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
@@ -203,7 +205,7 @@ export function RosterCheckView({
                 ค้นหาและตรวจสอบสถานะรายชื่อ
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                พิมพ์ชื่อจริง นามสกุล หรือเลขลำดับ เพื่อตรวจสอบว่าลงชื่อเรียบร้อยแล้วหรือไม่
+                พิมพ์ชื่อจริงหรือนามสกุล เพื่อตรวจสอบว่าลงชื่อเรียบร้อยแล้วหรือไม่
               </p>
             </div>
 
@@ -257,7 +259,7 @@ export function RosterCheckView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="พิมพ์ชื่อจริงหรือนามสกุล (อย่างน้อย 2 ตัวอักษร) หรือเลขลำดับ..."
+                placeholder="พิมพ์ชื่อจริงหรือนามสกุล (อย่างน้อย 2 ตัวอักษร)..."
                 aria-label="ค้นหารายชื่อเพื่อตรวจสอบสถานะ"
                 autoComplete="off"
                 className="w-full h-12 pl-11 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -358,8 +360,7 @@ export function RosterCheckView({
               <table className="rtable w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                    <th className="py-3.5 pl-6 pr-3 w-16 text-right font-mono">ลำดับ</th>
-                    <th className="py-3.5 px-3 min-w-[250px]">ชื่อ-สกุล</th>
+                    <th className="py-3.5 pl-6 pr-3 min-w-[250px]">ชื่อ-สกุล</th>
                     <th className="py-3.5 px-3 whitespace-nowrap min-w-[165px]">สถานะความประสงค์</th>
                     <th className="py-3.5 px-3 min-w-[200px]">อาหาร / หมายเหตุ</th>
                     <th className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">ดำเนินการ</th>
@@ -369,10 +370,7 @@ export function RosterCheckView({
                   {loadingRsvps ? (
                     Array.from({ length: 5 }).map((_, idx) => (
                       <tr key={idx} className="animate-pulse">
-                        <td className="py-3.5 pl-6 pr-3 text-right">
-                          <div className="h-3.5 bg-slate-200 rounded w-8 ml-auto" />
-                        </td>
-                        <td className="py-3.5 px-3">
+                        <td className="py-3.5 pl-6 pr-3">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-full bg-slate-200" />
                             <div className="h-4 bg-slate-200 rounded w-40" />
@@ -391,12 +389,12 @@ export function RosterCheckView({
                     ))
                   ) : displayedStaff.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-16 text-center">
+                      <td colSpan={4} className="py-16 text-center">
                         <p className="text-sm font-medium text-slate-800 mb-1">
                           ไม่พบรายชื่อที่ตรงกับคำค้นหา
                         </p>
                         <p className="text-xs text-slate-500 mb-4">
-                          ลองตรวจสอบตัวสะกด หรือค้นหาด้วยนามสกุลหรือเลขลำดับ
+                          ลองตรวจสอบตัวสะกด หรือลองค้นหาด้วยนามสกุลแทน
                         </p>
                         <button
                           type="button"
@@ -414,17 +412,16 @@ export function RosterCheckView({
                   ) : (
                     displayedStaff.map((staff) => {
                       const rsvp = rsvpsByStaffId[staff.id];
-                      const isEditable = Boolean(!rsvp || isAdminActive);
+                      const canSwitchToAttending = Boolean(
+                        rsvp && rsvp.status === 'not_attending' && !isRsvpClosed && !isAdminActive
+                      );
+                      const isEditable = Boolean(!rsvp || isAdminActive || canSwitchToAttending);
                       return (
                         <tr
                           key={staff.id}
                           className="hover:bg-slate-50/80 transition-colors align-middle"
                         >
-                          <td className="py-3.5 pl-6 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums">
-                            {String(staff.seq).padStart(3, '0')}
-                          </td>
-
-                          <td className="py-3.5 px-3">
+                          <td className="py-3.5 pl-6 pr-3">
                             <div className="flex items-center gap-3">
                               <div
                                 className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${getAvatarColorClass(
@@ -523,16 +520,20 @@ export function RosterCheckView({
                                 className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                   !rsvp
                                     ? 'bg-brand text-white hover:bg-brandstrong'
-                                    : isEditable
-                                      ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                      : 'border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                                    : canSwitchToAttending
+                                      ? 'border border-emerald-500 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                      : isEditable
+                                        ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                        : 'border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                 }`}
                               >
                                 {!rsvp
                                   ? 'ลงชื่อ'
-                                  : isEditable
-                                    ? 'ดูบัตร / แก้ไข'
-                                    : 'ดูบัตร'}
+                                  : canSwitchToAttending
+                                    ? 'เปลี่ยนเป็นเข้าร่วม'
+                                    : isEditable
+                                      ? 'ดูบัตร / แก้ไข'
+                                      : 'ดูบัตร'}
                               </button>
                             </div>
                           </td>

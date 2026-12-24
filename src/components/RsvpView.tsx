@@ -152,10 +152,19 @@ export function RsvpView({
 
   const isLockedByDeadline = deadlineState.isRsvpClosed && !isAdminActive;
 
+  const canSwitchDeclinedToAttending = Boolean(
+    selectedStaff &&
+      selectedRsvp &&
+      selectedRsvp.status === 'not_attending' &&
+      !isLockedByDeadline &&
+      !isAdminActive
+  );
+
   const canEditSelected = useMemo(() => {
     if (!selectedStaff) return false;
     if (!selectedRsvp) return !isLockedByDeadline;
-    return isAdminActive;
+    if (isAdminActive) return true;
+    return selectedRsvp.status === 'not_attending' && !isLockedByDeadline;
   }, [selectedStaff, selectedRsvp, isAdminActive, isLockedByDeadline]);
 
   useEffect(() => {
@@ -179,12 +188,14 @@ export function RsvpView({
     if (!selectedStaff) return;
     if (!canEditSelected) return;
 
+    const nextStatus: RsvpStatus = canSwitchDeclinedToAttending ? 'attending' : status;
+
     setSubmitting(true);
     setFeedback(null);
     try {
       const savedRecord = await saveStaffRsvp(
         selectedStaff,
-        { status, dietary, note },
+        { status: nextStatus, dietary, note },
         user,
         selectedRsvp
       );
@@ -193,7 +204,7 @@ export function RsvpView({
       setFeedback({
         type: 'success',
         text:
-          status === 'attending'
+          nextStatus === 'attending'
             ? `ยืนยันเข้าร่วมงานให้คุณ${selectedStaff.fullName} เรียบร้อยแล้ว`
             : `บันทึกข้อมูลไม่สะดวกเข้าร่วมงานให้คุณ${selectedStaff.fullName} เรียบร้อยแล้ว`,
       });
@@ -203,6 +214,14 @@ export function RsvpView({
         setFeedback({
           type: 'error',
           text: 'โควตาการใช้งานฐานข้อมูลรายวันเต็มแล้ว กรุณาลองใหม่ในวันถัดไป',
+        });
+      } else if (
+        msg.includes('Missing or insufficient permissions') ||
+        msg.includes('permission-denied')
+      ) {
+        setFeedback({
+          type: 'error',
+          text: 'สิทธิ์ฐานข้อมูลยังไม่อนุญาตการเปลี่ยนสถานะ กรุณาให้ผู้ดูแลระบบอัปเดตและกด Publish Firestore Rules ก่อนครับ',
         });
       } else {
         setFeedback({
@@ -259,7 +278,7 @@ export function RsvpView({
                   ค้นหารายชื่อของคุณ
                 </h2>
                 <p className="text-sm text-slate-500">
-                  พิมพ์ชื่อ นามสกุล หรือเลขลำดับ แล้วแตะที่ชื่อของคุณ
+                  พิมพ์ชื่อหรือนามสกุล แล้วแตะที่ชื่อของคุณ
                 </p>
               </div>
             </div>
@@ -273,7 +292,7 @@ export function RsvpView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ชื่อ นามสกุล หรือเลขลำดับ"
+                placeholder="พิมพ์ชื่อหรือนามสกุล"
                 enterKeyHint="search"
                 aria-label="ค้นหารายชื่อ"
                 autoComplete="off"
@@ -380,9 +399,6 @@ export function RsvpView({
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-slate-900 truncate">
                               {staff.fullName}
-                            </div>
-                            <div className="text-[11px] font-mono text-slate-400 tabular-nums">
-                              ลำดับที่ {String(staff.seq).padStart(3, '0')}
                             </div>
                           </div>
                         </div>
@@ -494,7 +510,7 @@ export function RsvpView({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-medium text-brand">
-                      เรียนเชิญ · ลำดับที่ {String(selectedStaff.seq).padStart(3, '0')}
+                      เรียนเชิญ
                     </div>
                     <h3 className="text-lg font-semibold text-slate-900 leading-snug">
                       {selectedStaff.fullName}
@@ -533,9 +549,6 @@ export function RsvpView({
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-goldlight">
                               <Ticket className="w-4 h-4" aria-hidden="true" />
                               บัตรยืนยันเข้าร่วมงาน 2570
-                            </span>
-                            <span className="font-mono text-xs text-white/80 tabular-nums">
-                              #{String(selectedStaff.seq).padStart(3, '0')}
                             </span>
                           </div>
 
@@ -646,12 +659,27 @@ export function RsvpView({
                           type="button"
                           onClick={() => {
                             setFeedback(null);
+                            if (canSwitchDeclinedToAttending) {
+                              setStatus('attending');
+                              setDietary('normal');
+                              setNote('');
+                            }
                             setIsEditingPass(true);
                           }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                            canSwitchDeclinedToAttending
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          }`}
                         >
-                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                          แก้ไขข้อมูลการลงชื่อ
+                          {canSwitchDeclinedToAttending ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          {canSwitchDeclinedToAttending
+                            ? 'เปลี่ยนเป็นเข้าร่วมงาน'
+                            : 'แก้ไขข้อมูลการลงชื่อ'}
                         </button>
 
                         {isAdminActive && !confirmDelete && (
@@ -720,7 +748,9 @@ export function RsvpView({
                   <form onSubmit={handleSubmit} className="space-y-5">
                     <fieldset className="space-y-2.5">
                       <legend className="text-xs font-semibold text-slate-700">
-                        ความประสงค์ในการเข้าร่วมงาน
+                        {canSwitchDeclinedToAttending
+                          ? 'เปลี่ยนความประสงค์เป็นเข้าร่วมงาน'
+                          : 'ความประสงค์ในการเข้าร่วมงาน'}
                       </legend>
                       <div className="grid grid-cols-2 gap-3">
                         <button
@@ -744,17 +774,22 @@ export function RsvpView({
 
                         <button
                           type="button"
+                          disabled={canSwitchDeclinedToAttending}
                           onClick={() => setStatus('not_attending')}
                           aria-pressed={status === 'not_attending'}
-                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border-2 text-sm font-medium transition-all cursor-pointer ${
-                            status === 'not_attending'
-                              ? 'border-rose-500 bg-rose-50 text-rose-800'
-                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3.5 rounded-xl border-2 text-sm font-medium transition-all ${
+                            canSwitchDeclinedToAttending
+                              ? 'border-slate-200 bg-slate-50 text-slate-400 opacity-55 cursor-not-allowed'
+                              : status === 'not_attending'
+                                ? 'border-rose-500 bg-rose-50 text-rose-800 cursor-pointer'
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer'
                           }`}
                         >
                           <XCircle
                             className={`w-5 h-5 ${
-                              status === 'not_attending' ? 'text-rose-600' : 'text-slate-400'
+                              status === 'not_attending' && !canSwitchDeclinedToAttending
+                                ? 'text-rose-600'
+                                : 'text-slate-400'
                             }`}
                             aria-hidden="true"
                           />
@@ -847,7 +882,7 @@ export function RsvpView({
 
                     {!selectedRsvp && !isAdminActive && (
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        เมื่อบันทึกคำตอบแล้วจะไม่สามารถแก้ไขด้วยตนเองได้
+                        หากยืนยันเข้าร่วมงานแล้วจะไม่สามารถแก้ไขด้วยตนเองได้ (กรณีแจ้งไม่สะดวก ยังสามารถกลับมาเปลี่ยนเป็นเข้าร่วมงานได้ก่อนปิดรับคำตอบ)
                       </p>
                     )}
 
@@ -868,9 +903,11 @@ export function RsvpView({
                       >
                         {submitting
                           ? 'กำลังบันทึกข้อมูล...'
-                          : selectedRsvp
-                            ? 'บันทึกการแก้ไข'
-                            : 'บันทึกคำตอบ'}
+                          : canSwitchDeclinedToAttending
+                            ? 'ยืนยันเปลี่ยนเป็นเข้าร่วมงาน'
+                            : selectedRsvp
+                              ? 'บันทึกการแก้ไข'
+                              : 'บันทึกคำตอบ'}
                       </button>
                     </div>
                   </form>

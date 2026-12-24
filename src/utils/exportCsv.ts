@@ -28,7 +28,7 @@ export function downloadRosterCsv(
   filenameSuffix: string
 ): void {
   const headers = [
-    'ลำดับ',
+    'ที่',
     'ชื่อ-สกุล',
     'สถานะการเข้าร่วม',
     'ความต้องการด้านอาหาร',
@@ -38,7 +38,7 @@ export function downloadRosterCsv(
     'อัปเดตล่าสุด',
   ];
 
-  const rows = staffList.map((staff) => {
+  const rows = staffList.map((staff, index) => {
     const rsvp = rsvpsByStaffId[staff.id];
     const statusLabel = !rsvp
       ? 'ยังไม่แจ้งความประสงค์'
@@ -59,7 +59,7 @@ export function downloadRosterCsv(
         : '-';
 
     return [
-      staff.seq,
+      index + 1,
       staff.fullName,
       statusLabel,
       dietaryLabel,

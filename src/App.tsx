@@ -356,6 +356,7 @@ function MainAppContent() {
             onOpenStaffRsvp={(id) => handleOpenStaffRsvp(id, false)}
             onLoadStaffRsvps={loadStaffRsvps}
             adminModeEnabled={adminModeEnabled}
+            isRsvpClosed={deadlineState.isRsvpClosed}
           />
         )}
 
