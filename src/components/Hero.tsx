@@ -5,11 +5,16 @@ import { EVENT_INFO } from '../data/staffRoster';
 import type { EventDeadlineState } from '../hooks/useEventSettings';
 
 export function Hero({ deadline, children }: { deadline: EventDeadlineState; children: ReactNode }) {
+  const hasMapLink = deadline.showVenueMap && Boolean(deadline.googleMapUrl);
+  const hasFacebookLink = deadline.showVenueFacebook && Boolean(deadline.facebookUrl);
+
   return (
-    <div className="hero no-print">
-      <div className="hero-photo">
-        <img src={heroImage} alt="โต๊ะอาหารค่ำใต้โคมไฟหลากสีในสวน" />
-      </div>
+    <div className={`hero no-print${deadline.showVenueImage ? '' : ' no-photo'}`}>
+      {deadline.showVenueImage && (
+        <div className="hero-photo">
+          <img src={heroImage} alt="โต๊ะอาหารค่ำใต้โคมไฟหลากสีในสวน" />
+        </div>
+      )}
       <div className="hero-card">
         <p className="hero-org">{EVENT_INFO.organization}<span>ขอเชิญร่วม</span></p>
         <h1 className="hero-title">
@@ -20,10 +25,17 @@ export function Hero({ deadline, children }: { deadline: EventDeadlineState; chi
           <div className="hero-date" aria-label={EVENT_INFO.dateThai}>
             <span>ศุกร์</span><strong>8</strong><span>มกราคม</span>
           </div>
-          <a className="hero-venue" href={EVENT_INFO.googleMapUrl} target="_blank" rel="noopener noreferrer">
-            <MapPin aria-hidden="true" />
-            <span>{EVENT_INFO.venue}<small>แตะเพื่อดูแผนที่ <Navigation aria-hidden="true" /></small></span>
-          </a>
+          {hasMapLink ? (
+            <a className="hero-venue" href={deadline.googleMapUrl} target="_blank" rel="noopener noreferrer">
+              <MapPin aria-hidden="true" />
+              <span>{deadline.venueName}<small>แตะเพื่อดูแผนที่ <Navigation aria-hidden="true" /></small></span>
+            </a>
+          ) : (
+            <div className="hero-venue">
+              <MapPin aria-hidden="true" />
+              <span>{deadline.venueName}</span>
+            </div>
+          )}
         </div>
         <p className={`hero-deadline${deadline.isRsvpClosed ? ' is-closed' : ''}`}>
           <span>ปิดรับคำตอบ วันที่ {deadline.deadlineDateTimeThai}</span>
@@ -33,9 +45,11 @@ export function Hero({ deadline, children }: { deadline: EventDeadlineState; chi
             <small>ครบกำหนดระยะเวลาการตอบรับแล้ว</small>
           ) : null}
         </p>
-        <a className="hero-page" href={EVENT_INFO.facebookUrl} target="_blank" rel="noopener noreferrer">
-          ดูเพจร้านอาหาร
-        </a>
+        {hasFacebookLink && (
+          <a className="hero-page" href={deadline.facebookUrl} target="_blank" rel="noopener noreferrer">
+            ดูเพจร้านอาหาร
+          </a>
+        )}
       </div>
       <div className="hero-stats stats">{children}</div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { EVENT_INFO } from '../data/staffRoster';
 import { db } from '../lib/firebase';
 import {
   DEFAULT_RSVP_DEADLINE_ISO,
@@ -10,24 +11,77 @@ import {
 } from '../lib/settingsService';
 import { RSVP_LIMITS } from '../types/rsvp';
 
-const SETTINGS_CACHE_KEY = 'ny2570_newyear2027_settings_cache_v1';
-const SETTINGS_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes cache for non-admin reads
+const SETTINGS_CACHE_KEY = 'ny2570_newyear2027_settings_cache_v2';
+const SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache so venue & deadline updates reach guests promptly
 
-interface CachedSettingsPayload {
-  savedAt: number;
+interface NormalizedEventSettings {
   rsvpDeadlineIso: string;
   rsvpClosedManually: boolean;
+  venueName: string;
+  showVenueImage: boolean;
+  showVenueMap: boolean;
+  showVenueFacebook: boolean;
+  googleMapUrl: string;
+  facebookUrl: string;
 }
 
-function readSettingsCache(): {
-  rsvpDeadlineIso: string;
-  rsvpClosedManually: boolean;
-  isFresh: boolean;
-} | null {
+const DEFAULT_SETTINGS: NormalizedEventSettings = {
+  rsvpDeadlineIso: DEFAULT_RSVP_DEADLINE_ISO,
+  rsvpClosedManually: false,
+  venueName: EVENT_INFO.venue,
+  showVenueImage: true,
+  showVenueMap: true,
+  showVenueFacebook: true,
+  googleMapUrl: EVENT_INFO.googleMapUrl,
+  facebookUrl: EVENT_INFO.facebookUrl,
+};
+
+interface CachedSettingsPayload extends NormalizedEventSettings {
+  savedAt: number;
+}
+
+function normalizeSettings(
+  exists: boolean,
+  rawData?: Partial<EventSettingsRecord>
+): NormalizedEventSettings {
+  if (!exists || !rawData) return DEFAULT_SETTINGS;
+
+  const rsvpDeadlineIso =
+    typeof rawData.rsvpDeadlineIso === 'string' && rawData.rsvpDeadlineIso.length >= 16
+      ? rawData.rsvpDeadlineIso
+      : DEFAULT_RSVP_DEADLINE_ISO;
+
+  const venueName =
+    typeof rawData.venueName === 'string' && rawData.venueName.trim().length > 0
+      ? rawData.venueName.trim()
+      : EVENT_INFO.venue;
+
+  return {
+    rsvpDeadlineIso,
+    rsvpClosedManually: Boolean(rawData.rsvpClosedManually),
+    venueName,
+    showVenueImage:
+      typeof rawData.showVenueImage === 'boolean' ? rawData.showVenueImage : true,
+    showVenueMap:
+      typeof rawData.showVenueMap === 'boolean' ? rawData.showVenueMap : true,
+    showVenueFacebook:
+      typeof rawData.showVenueFacebook === 'boolean' ? rawData.showVenueFacebook : true,
+    googleMapUrl:
+      typeof rawData.googleMapUrl === 'string'
+        ? rawData.googleMapUrl.trim()
+        : EVENT_INFO.googleMapUrl,
+    facebookUrl:
+      typeof rawData.facebookUrl === 'string'
+        ? rawData.facebookUrl.trim()
+        : EVENT_INFO.facebookUrl,
+  };
+}
+
+function readSettingsCache(): (NormalizedEventSettings & { isFresh: boolean }) | null {
   try {
     const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedSettingsPayload;
+    const parsed = JSON.parse(raw) as Partial<CachedSettingsPayload>;
     if (
       !parsed ||
       typeof parsed.savedAt !== 'number' ||
@@ -36,8 +90,7 @@ function readSettingsCache(): {
       return null;
     }
     return {
-      rsvpDeadlineIso: parsed.rsvpDeadlineIso,
-      rsvpClosedManually: Boolean(parsed.rsvpClosedManually),
+      ...normalizeSettings(true, parsed),
       isFresh: Date.now() - parsed.savedAt < SETTINGS_CACHE_TTL_MS,
     };
   } catch {
@@ -45,12 +98,11 @@ function readSettingsCache(): {
   }
 }
 
-function writeSettingsCache(rsvpDeadlineIso: string, rsvpClosedManually: boolean): void {
+function writeSettingsCache(settings: NormalizedEventSettings): void {
   try {
     const payload: CachedSettingsPayload = {
+      ...settings,
       savedAt: Date.now(),
-      rsvpDeadlineIso,
-      rsvpClosedManually,
     };
     window.localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(payload));
   } catch {
@@ -58,9 +110,7 @@ function writeSettingsCache(rsvpDeadlineIso: string, rsvpClosedManually: boolean
   }
 }
 
-export interface EventDeadlineState {
-  rsvpDeadlineIso: string;
-  rsvpClosedManually: boolean;
+export interface EventDeadlineState extends NormalizedEventSettings {
   deadlineFullThai: string;
   deadlineDateTimeThai: string;
   deadlineShortThai: string;
@@ -94,8 +144,10 @@ export function useEventSettings(
   authReady: boolean,
   realtimeEnabled = false
 ): EventDeadlineState {
-  const [rsvpDeadlineIso, setRsvpDeadlineIso] = useState<string>(DEFAULT_RSVP_DEADLINE_ISO);
-  const [rsvpClosedManually, setRsvpClosedManually] = useState<boolean>(false);
+  const [settings, setSettings] = useState<NormalizedEventSettings>(() => {
+    const cached = readSettingsCache();
+    return cached ? normalizeSettings(true, cached) : DEFAULT_SETTINGS;
+  });
   const [loading, setLoading] = useState<boolean>(true);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -112,21 +164,13 @@ export function useEventSettings(
     const docRef = doc(db, 'settings', RSVP_LIMITS.EVENT_ID);
 
     const applySnapshotData = (exists: boolean, rawData?: Partial<EventSettingsRecord>) => {
-      const nextIso =
-        exists &&
-        typeof rawData?.rsvpDeadlineIso === 'string' &&
-        rawData.rsvpDeadlineIso.length >= 16
-          ? rawData.rsvpDeadlineIso
-          : DEFAULT_RSVP_DEADLINE_ISO;
-      const nextManualClosed = exists ? Boolean(rawData?.rsvpClosedManually) : false;
-
-      setRsvpDeadlineIso(nextIso);
-      setRsvpClosedManually(nextManualClosed);
-      writeSettingsCache(nextIso, nextManualClosed);
+      const normalized = normalizeSettings(exists, rawData);
+      setSettings(normalized);
+      writeSettingsCache(normalized);
       setLoading(false);
     };
 
-    // Admin mode: keep live listener so deadline changes reflect immediately
+    // Admin mode: keep live listener so deadline & venue changes reflect immediately
     if (realtimeEnabled) {
       const unsubscribe = onSnapshot(
         docRef,
@@ -136,8 +180,7 @@ export function useEventSettings(
         () => {
           const cached = readSettingsCache();
           if (cached) {
-            setRsvpDeadlineIso(cached.rsvpDeadlineIso);
-            setRsvpClosedManually(cached.rsvpClosedManually);
+            setSettings(normalizeSettings(true, cached));
           }
           setLoading(false);
         }
@@ -148,8 +191,7 @@ export function useEventSettings(
     // Guest mode: serve fresh client cache or perform a single one-time getDoc
     const cached = readSettingsCache();
     if (cached?.isFresh) {
-      setRsvpDeadlineIso(cached.rsvpDeadlineIso);
-      setRsvpClosedManually(cached.rsvpClosedManually);
+      setSettings(normalizeSettings(true, cached));
       setLoading(false);
       return;
     }
@@ -163,8 +205,7 @@ export function useEventSettings(
       .catch(() => {
         if (cancelled) return;
         if (cached) {
-          setRsvpDeadlineIso(cached.rsvpDeadlineIso);
-          setRsvpClosedManually(cached.rsvpClosedManually);
+          setSettings(normalizeSettings(true, cached));
         }
         setLoading(false);
       });
@@ -175,26 +216,23 @@ export function useEventSettings(
   }, [authReady, realtimeEnabled]);
 
   return useMemo(() => {
-    const deadlineMs = new Date(rsvpDeadlineIso).getTime();
+    const deadlineMs = new Date(settings.rsvpDeadlineIso).getTime();
     const validDeadlineMs = Number.isNaN(deadlineMs)
       ? new Date(DEFAULT_RSVP_DEADLINE_ISO).getTime()
       : deadlineMs;
     const diffMs = validDeadlineMs - nowMs;
     const isPastDeadline = diffMs <= 0;
-    const isRsvpClosed = rsvpClosedManually || isPastDeadline;
+    const isRsvpClosed = settings.rsvpClosedManually || isPastDeadline;
 
     return {
-      rsvpDeadlineIso,
-      rsvpClosedManually,
-      deadlineFullThai: formatThaiDeadlineFull(rsvpDeadlineIso),
-      deadlineDateTimeThai: formatThaiDeadlineDateTime(rsvpDeadlineIso),
-      deadlineShortThai: formatThaiDeadlineShort(rsvpDeadlineIso),
-      remainingLabel: rsvpClosedManually
-        ? ''
-        : formatRemainingTime(diffMs),
+      ...settings,
+      deadlineFullThai: formatThaiDeadlineFull(settings.rsvpDeadlineIso),
+      deadlineDateTimeThai: formatThaiDeadlineDateTime(settings.rsvpDeadlineIso),
+      deadlineShortThai: formatThaiDeadlineShort(settings.rsvpDeadlineIso),
+      remainingLabel: settings.rsvpClosedManually ? '' : formatRemainingTime(diffMs),
       isRsvpClosed,
       isPastDeadline,
       loading,
     };
-  }, [rsvpDeadlineIso, rsvpClosedManually, nowMs, loading]);
+  }, [settings, nowMs, loading]);
 }

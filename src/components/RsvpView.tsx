@@ -439,29 +439,36 @@ export function RsvpView({
                   เปิดบัตรเชิญส่วนตัวของคุณ
                 </h2>
                 <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
-                  ค้นหาชื่อของคุณในช่องค้นหา แล้วคลิกที่ชื่อเพื่อยืนยันการเข้าร่วมงานเลี้ยงปีใหม่ ณ ร้านอาหารเพลินพอดี
+                  ค้นหาชื่อของคุณในช่องค้นหา แล้วคลิกที่ชื่อเพื่อยืนยันการเข้าร่วมงานเลี้ยงปีใหม่ ณ {deadlineState.venueName}
                 </p>
 
-                <div className="mt-5 pt-4 border-t border-slate-100 w-full flex flex-wrap items-center justify-center gap-2.5">
-                  <a
-                    href={EVENT_INFO.googleMapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50/70 text-teal-800 text-xs font-medium hover:bg-teal-50 transition-colors whitespace-nowrap"
-                  >
-                    <Navigation className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    ดูแผนที่ Google Maps
-                  </a>
-                  <a
-                    href={EVENT_INFO.facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-800 text-xs font-medium hover:bg-blue-50 transition-colors whitespace-nowrap"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    เพจร้านเพลินพอดี
-                  </a>
-                </div>
+                {((deadlineState.showVenueMap && deadlineState.googleMapUrl) ||
+                  (deadlineState.showVenueFacebook && deadlineState.facebookUrl)) && (
+                  <div className="mt-5 pt-4 border-t border-slate-100 w-full flex flex-wrap items-center justify-center gap-2.5">
+                    {deadlineState.showVenueMap && deadlineState.googleMapUrl && (
+                      <a
+                        href={deadlineState.googleMapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50/70 text-teal-800 text-xs font-medium hover:bg-teal-50 transition-colors whitespace-nowrap"
+                      >
+                        <Navigation className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ดูแผนที่ Google Maps
+                      </a>
+                    )}
+                    {deadlineState.showVenueFacebook && deadlineState.facebookUrl && (
+                      <a
+                        href={deadlineState.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-800 text-xs font-medium hover:bg-blue-50 transition-colors whitespace-nowrap"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        เพจร้านอาหาร
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -505,15 +512,17 @@ export function RsvpView({
                   <div className="space-y-4 animate-gentle-in">
                     {selectedRsvp.status === 'attending' ? (
                       <div className="relative overflow-hidden rounded-2xl bg-deep text-white p-5 border border-indigo-400/30 space-y-4">
-                        <img
-                          src={passImage}
-                          alt="ฉากหลังบัตรยืนยันเข้าร่วมงานเลี้ยงปีใหม่"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                          className="absolute inset-0 !m-0 w-full h-full object-cover object-center opacity-40"
-                        />
+                        {deadlineState.showVenueImage && (
+                          <img
+                            src={passImage}
+                            alt="ฉากหลังบัตรยืนยันเข้าร่วมงานเลี้ยงปีใหม่"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="absolute inset-0 !m-0 w-full h-full object-cover object-center opacity-40"
+                          />
+                        )}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 !m-0 bg-gradient-to-br from-deep/90 via-deep/82 to-brand/82"
@@ -553,7 +562,7 @@ export function RsvpView({
                               <div className="text-white/70">สถานที่</div>
                               <div className="text-white font-medium mt-0.5 inline-flex items-center gap-1">
                                 <MapPin className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
-                                ร้านอาหารเพลินพอดี
+                                {deadlineState.venueName}
                               </div>
                             </div>
                             <div className="col-span-2">
@@ -565,26 +574,33 @@ export function RsvpView({
                             </div>
                           </div>
 
-                          <div className="pt-3 border-t border-white/15 flex flex-wrap items-center gap-2.5 text-xs">
-                            <a
-                              href={EVENT_INFO.googleMapUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
-                            >
-                              <Navigation className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
-                              แผนที่ร้าน (Google Maps)
-                            </a>
-                            <a
-                              href={EVENT_INFO.facebookUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5 text-goldlight" aria-hidden="true" />
-                              เพจร้านเพลินพอดี
-                            </a>
-                          </div>
+                          {((deadlineState.showVenueMap && deadlineState.googleMapUrl) ||
+                            (deadlineState.showVenueFacebook && deadlineState.facebookUrl)) && (
+                            <div className="pt-3 border-t border-white/15 flex flex-wrap items-center gap-2.5 text-xs">
+                              {deadlineState.showVenueMap && deadlineState.googleMapUrl && (
+                                <a
+                                  href={deadlineState.googleMapUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
+                                >
+                                  <Navigation className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
+                                  แผนที่ร้าน (Google Maps)
+                                </a>
+                              )}
+                              {deadlineState.showVenueFacebook && deadlineState.facebookUrl && (
+                                <a
+                                  href={deadlineState.facebookUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium transition-colors whitespace-nowrap"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5 text-goldlight" aria-hidden="true" />
+                                  เพจร้านอาหาร
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     ) : (
@@ -693,7 +709,7 @@ export function RsvpView({
                         ปิดรับการแจ้งความประสงค์แล้ว
                       </div>
                       <p className="text-xs text-rose-900/80 leading-relaxed">
-                        ระบบได้สิ้นสุดการรับคำตอบเมื่อ {deadlineState.deadlineFullThai} แล้ว เพื่อสรุปยอดผู้เข้าร่วมงานและจำนวนอาหารกับ{EVENT_INFO.venue}
+                        ระบบได้สิ้นสุดการรับคำตอบเมื่อ {deadlineState.deadlineFullThai} แล้ว เพื่อสรุปยอดผู้เข้าร่วมงานและจำนวนอาหารกับ{deadlineState.venueName}
                       </p>
                       <p className="text-xs text-slate-600 leading-relaxed">
                         หากมีความจำเป็นต้องแจ้งเข้าร่วมหรือแก้ไขข้อมูลเพิ่มเติม กรุณาติดต่อผู้ประสานงานจัดงานโดยตรง
@@ -751,7 +767,7 @@ export function RsvpView({
                       <fieldset className="space-y-2.5">
                         <legend className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                           <Utensils className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
-                          เลือกประเภทอาหารสำหรับร้านอาหารเพลินพอดี
+                          เลือกประเภทอาหารสำหรับ{deadlineState.venueName}
                         </legend>
                         <div className="grid grid-cols-2 gap-2">
                           {DIETARY_OPTIONS.map((opt) => {

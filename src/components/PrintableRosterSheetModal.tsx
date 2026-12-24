@@ -21,6 +21,7 @@ interface PrintableRosterSheetModalProps {
   staffRoster?: StaffMember[];
   initialScope?: RosterPrintScope;
   filteredStaff?: StaffMember[];
+  venueName?: string;
 }
 
 function formatPrintedDateThai(): string {
@@ -47,6 +48,7 @@ export function PrintableRosterSheetModal({
   staffRoster = STAFF_ROSTER,
   initialScope = 'attending',
   filteredStaff,
+  venueName = EVENT_INFO.venue,
 }: PrintableRosterSheetModalProps) {
   const [scope, setScope] = useState<RosterPrintScope>(initialScope);
   const [layout, setLayout] = useState<RosterPrintLayout>('signin');
@@ -260,7 +262,7 @@ export function PrintableRosterSheetModal({
               : `บัญชีรายชื่อ${EVENT_INFO.title}`}
           </h1>
           <p className="text-xs sm:text-sm text-slate-700">
-            {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue}
+            {EVENT_INFO.dateThai} · ณ {venueName}
           </p>
           <div className="pt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
             <span>

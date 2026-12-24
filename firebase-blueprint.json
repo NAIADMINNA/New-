@@ -137,7 +137,7 @@
     },
     "EventSettings": {
       "title": "EventSettings",
-      "description": "Configurable event settings including the RSVP submission closing date/time and manual close override.",
+      "description": "Configurable event settings including the RSVP submission closing date/time, manual close override, and venue display options.",
       "type": "object",
       "properties": {
         "eventId": {
@@ -156,6 +156,36 @@
         "rsvpClosedManually": {
           "type": "boolean",
           "description": "Optional manual switch allowing admins to close RSVP responses early."
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Display name of the banquet venue."
+        },
+        "showVenueImage": {
+          "type": "boolean",
+          "description": "Whether to display the venue/event banner photo in the hero and digital pass."
+        },
+        "showVenueMap": {
+          "type": "boolean",
+          "description": "Whether to display Google Maps links for the venue."
+        },
+        "showVenueFacebook": {
+          "type": "boolean",
+          "description": "Whether to display the venue Facebook page link."
+        },
+        "googleMapUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://.*",
+          "description": "Optional Google Maps URL for the venue."
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://.*",
+          "description": "Optional Facebook page URL for the venue."
         },
         "updatedByUid": {
           "type": "string",

@@ -32,9 +32,13 @@
 .hero-stats { display: none; }
 .stats { background: linear-gradient(135deg, rgba(30, 19, 66, 0.92) 0%, rgba(74, 20, 78, 0.9) 55%, rgba(122, 24, 68, 0.88) 100%); color: var(--color-ivory); border: 1px solid rgba(253, 224, 141, 0.42); box-shadow: 0 14px 32px rgba(15, 7, 36, 0.3); backdrop-filter: blur(10px); }
 
+.hero.no-photo .hero-card { border-radius: .875rem; }
+
 @media (min-width: 1024px) {
   .hero { grid-template-columns: 5fr 7fr; padding: 2rem 2rem 0; }
+  .hero.no-photo { grid-template-columns: 1fr; }
   .hero-card { grid-column: 1; grid-row: 1; padding: 2.5rem; border-radius: .875rem 0 0 .875rem; }
+  .hero.no-photo .hero-card { border-radius: .875rem; padding: 2.25rem 3rem; }
   .hero-photo { grid-column: 2; grid-row: 1; aspect-ratio: auto; min-height: 30rem; position: relative; border: 6px solid var(--color-ivory); border-left: 0; border-radius: 0 .875rem .875rem 0; }
   .hero-photo img { position: absolute; inset: 0; }
   .hero-stats { display: block; grid-column: 1 / -1; margin-top: 1rem; padding: 1.25rem 2rem; border-radius: .875rem; }

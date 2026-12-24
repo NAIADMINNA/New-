@@ -23,7 +23,7 @@ function getTimeRemaining(nowMs: number): TimeRemaining {
   return { days, hours, minutes, seconds, isPast: false };
 }
 
-export function CountdownClock() {
+export function CountdownClock({ venueName = 'ร้านอาหารเพลินพอดี' }: { venueName?: string }) {
   const [remaining, setRemaining] = useState<TimeRemaining>(() =>
     getTimeRemaining(Date.now())
   );
@@ -42,7 +42,7 @@ export function CountdownClock() {
           ยินดีต้อนรับสู่งานเลี้ยงปีใหม่ 2570
         </div>
         <div className="text-xs text-white/80 mt-1">
-          ณ ร้านอาหารเพลินพอดี
+          ณ {venueName}
         </div>
       </div>
     );

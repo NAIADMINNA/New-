@@ -6,7 +6,10 @@ import {
   ClipboardCheck,
   Clock,
   Download,
+  ExternalLink,
+  Image as ImageIcon,
   LogOut,
+  MapPin,
   Printer,
   Search,
   ShieldCheck,
@@ -16,7 +19,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { EVENT_INFO, type StaffMember } from '../data/staffRoster';
+import { type StaffMember } from '../data/staffRoster';
 import { useAuth } from '../context/AuthContext';
 import { toggleStaffCheckIn } from '../lib/rsvpService';
 import { addExtraStaffMember, deleteExtraStaffMember } from '../lib/extraStaffService';
@@ -25,6 +28,7 @@ import {
   extractBangkokDateAndTime,
   formatThaiDeadlineFull,
   saveEventSettings,
+  VENUE_LIMITS,
 } from '../lib/settingsService';
 import type { EventDeadlineState } from '../hooks/useEventSettings';
 import {
@@ -95,12 +99,40 @@ export function AdminSettingsView({
     text: string;
   } | null>(null);
 
+  const [venueName, setVenueName] = useState(deadlineState.venueName);
+  const [showVenueImage, setShowVenueImage] = useState(deadlineState.showVenueImage);
+  const [showVenueMap, setShowVenueMap] = useState(deadlineState.showVenueMap);
+  const [showVenueFacebook, setShowVenueFacebook] = useState(deadlineState.showVenueFacebook);
+  const [googleMapUrl, setGoogleMapUrl] = useState(deadlineState.googleMapUrl);
+  const [facebookUrl, setFacebookUrl] = useState(deadlineState.facebookUrl);
+  const [savingVenue, setSavingVenue] = useState(false);
+  const [venueFeedback, setVenueFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   useEffect(() => {
     const parts = extractBangkokDateAndTime(deadlineState.rsvpDeadlineIso);
     setDeadlineDate(parts.dateValue);
     setDeadlineTime(parts.timeValue);
     setManualClosed(deadlineState.rsvpClosedManually);
   }, [deadlineState.rsvpDeadlineIso, deadlineState.rsvpClosedManually]);
+
+  useEffect(() => {
+    setVenueName(deadlineState.venueName);
+    setShowVenueImage(deadlineState.showVenueImage);
+    setShowVenueMap(deadlineState.showVenueMap);
+    setShowVenueFacebook(deadlineState.showVenueFacebook);
+    setGoogleMapUrl(deadlineState.googleMapUrl);
+    setFacebookUrl(deadlineState.facebookUrl);
+  }, [
+    deadlineState.venueName,
+    deadlineState.showVenueImage,
+    deadlineState.showVenueMap,
+    deadlineState.showVenueFacebook,
+    deadlineState.googleMapUrl,
+    deadlineState.facebookUrl,
+  ]);
 
   const summary = useMemo(() => {
     let attending = 0;
@@ -194,6 +226,17 @@ export function AdminSettingsView({
 
   const previewDeadlineIso = buildBangkokDeadlineIso(deadlineDate, deadlineTime);
 
+  const formatSettingsError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : '';
+    if (raw.includes('Missing or insufficient permissions') || raw.includes('permission-denied')) {
+      return 'สิทธิ์ฐานข้อมูลยังไม่อนุญาตฟิลด์สถานที่ใหม่ กรุณาอัปเดตและกด Publish Firestore Rules ใน Firebase Console ก่อนครับ';
+    }
+    if (raw && !raw.startsWith('{')) {
+      return raw;
+    }
+    return fallback;
+  };
+
   const handleSaveDeadline = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !isAdmin) return;
@@ -204,6 +247,12 @@ export function AdminSettingsView({
         {
           rsvpDeadlineIso: previewDeadlineIso,
           rsvpClosedManually: manualClosed,
+          venueName: deadlineState.venueName,
+          showVenueImage: deadlineState.showVenueImage,
+          showVenueMap: deadlineState.showVenueMap,
+          showVenueFacebook: deadlineState.showVenueFacebook,
+          googleMapUrl: deadlineState.googleMapUrl,
+          facebookUrl: deadlineState.facebookUrl,
         },
         user
       );
@@ -211,13 +260,52 @@ export function AdminSettingsView({
         type: 'success',
         text: `บันทึกกำหนดวันสิ้นสุด (${formatThaiDeadlineFull(previewDeadlineIso)}) เรียบร้อยแล้ว`,
       });
-    } catch {
+    } catch (err) {
       setDeadlineFeedback({
         type: 'error',
-        text: 'ไม่สามารถบันทึกวันสิ้นสุดในการรับคำตอบได้ กรุณาลองใหม่อีกครั้ง',
+        text: formatSettingsError(
+          err,
+          'ไม่สามารถบันทึกวันสิ้นสุดในการรับคำตอบได้ กรุณาลองใหม่อีกครั้ง'
+        ),
       });
     } finally {
       setSavingDeadline(false);
+    }
+  };
+
+  const handleSaveVenue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !isAdmin) return;
+    setSavingVenue(true);
+    setVenueFeedback(null);
+    try {
+      await saveEventSettings(
+        {
+          rsvpDeadlineIso: deadlineState.rsvpDeadlineIso,
+          rsvpClosedManually: deadlineState.rsvpClosedManually,
+          venueName,
+          showVenueImage,
+          showVenueMap,
+          showVenueFacebook,
+          googleMapUrl,
+          facebookUrl,
+        },
+        user
+      );
+      setVenueFeedback({
+        type: 'success',
+        text: `บันทึกข้อมูลสถานที่จัดเลี้ยง ("${venueName.trim()}") และการแสดงผลเรียบร้อยแล้ว`,
+      });
+    } catch (err) {
+      setVenueFeedback({
+        type: 'error',
+        text: formatSettingsError(
+          err,
+          'ไม่สามารถบันทึกข้อมูลสถานที่จัดเลี้ยงได้ กรุณาลองใหม่อีกครั้ง'
+        ),
+      });
+    } finally {
+      setSavingVenue(false);
     }
   };
 
@@ -336,7 +424,7 @@ export function AdminSettingsView({
                 ตั้งค่าและโหมดผู้ดูแลระบบ
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                บัญชีผู้ดูแล: {user.email} · จัดการรายชื่อทั้งหมด {staffRoster.length} ท่าน เช็กอินหน้างาน และส่งออกไฟล์สรุปสำหรับ{EVENT_INFO.venue}
+                บัญชีผู้ดูแล: {user.email} · จัดการรายชื่อทั้งหมด {staffRoster.length} ท่าน เช็กอินหน้างาน และส่งออกไฟล์สรุปสำหรับ{deadlineState.venueName}
               </p>
             </div>
           </div>
@@ -487,6 +575,189 @@ export function AdminSettingsView({
           )}
         </form>
 
+        {/* Configurable Venue & Display Options Section */}
+        <form
+          onSubmit={handleSaveVenue}
+          className="px-5 sm:px-6 py-5 border-t border-rose-100/70 bg-white/60 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                ตั้งค่าสถานที่จัดเลี้ยงและการแสดงผล
+              </h3>
+            </div>
+            <span className="text-xs text-slate-500">
+              ปรับชื่อสถานที่ หรือเปิด-ปิดรูปภาพ แผนที่ และเพจร้านได้ทันที
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="event-venue-name"
+              className="block text-xs font-medium text-slate-700"
+            >
+              ชื่อสถานที่จัดเลี้ยง
+            </label>
+            <input
+              id="event-venue-name"
+              type="text"
+              required
+              maxLength={VENUE_LIMITS.NAME_MAX}
+              value={venueName}
+              onChange={(e) => setVenueName(e.target.value)}
+              placeholder="เช่น ห้องประชุม / โรงแรม / ชื่อร้านอาหาร"
+              className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showVenueImage}
+              onClick={() => setShowVenueImage((prev) => !prev)}
+              className="h-11 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 truncate">
+                <ImageIcon className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
+                แสดงรูปภาพสถานที่
+              </span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  showVenueImage ? 'bg-brand' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    showVenueImage ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showVenueMap}
+              onClick={() => setShowVenueMap((prev) => !prev)}
+              className="h-11 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 truncate">
+                <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" aria-hidden="true" />
+                แสดงแผนที่ (Map)
+              </span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  showVenueMap ? 'bg-brand' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    showVenueMap ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showVenueFacebook}
+              onClick={() => setShowVenueFacebook((prev) => !prev)}
+              className="h-11 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 truncate">
+                <ExternalLink className="w-3.5 h-3.5 text-[#1877F2] shrink-0" aria-hidden="true" />
+                แสดงเพจร้านอาหาร
+              </span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  showVenueFacebook ? 'bg-brand' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    showVenueFacebook ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+
+          {(showVenueMap || showVenueFacebook) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {showVenueMap && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="event-venue-map-url"
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    ลิงก์แผนที่ Google Maps (เว้นว่างได้)
+                  </label>
+                  <input
+                    id="event-venue-map-url"
+                    type="url"
+                    maxLength={VENUE_LIMITS.URL_MAX}
+                    value={googleMapUrl}
+                    onChange={(e) => setGoogleMapUrl(e.target.value)}
+                    placeholder="https://maps.app.goo.gl/..."
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </div>
+              )}
+
+              {showVenueFacebook && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="event-venue-fb-url"
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    ลิงก์เพจร้านอาหาร / Facebook (เว้นว่างได้)
+                  </label>
+                  <input
+                    id="event-venue-fb-url"
+                    type="url"
+                    maxLength={VENUE_LIMITS.URL_MAX}
+                    value={facebookUrl}
+                    onChange={(e) => setFacebookUrl(e.target.value)}
+                    placeholder="https://www.facebook.com/..."
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="submit"
+              disabled={savingVenue || venueName.trim().length < 1}
+              className="h-10 px-5 rounded-xl bg-brand hover:bg-brandstrong text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              {savingVenue ? 'กำลังบันทึก...' : 'บันทึกข้อมูลสถานที่'}
+            </button>
+          </div>
+
+          {venueFeedback && (
+            <div
+              role="status"
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                venueFeedback.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border border-rose-200'
+              }`}
+            >
+              {venueFeedback.type === 'success' ? (
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{venueFeedback.text}</span>
+            </div>
+          )}
+        </form>
+
         {/* Add Extra Staff Member Section */}
         <div className="px-5 sm:px-6 py-4 border-t border-rose-100/70 bg-white/60 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -631,7 +902,7 @@ export function AdminSettingsView({
                 รายชื่อผู้แจ้งอาหารพิเศษหรือมีหมายเหตุเพิ่มเติม
               </h3>
               <p className="text-xs text-slate-500">
-                สำหรับประสานงานการจัดโต๊ะและเมนูอาหารกับ{EVENT_INFO.venue}
+                สำหรับประสานงานการจัดโต๊ะและเมนูอาหารกับ{deadlineState.venueName}
               </p>
             </div>
           </div>
@@ -955,6 +1226,7 @@ export function AdminSettingsView({
         staffRoster={staffRoster}
         initialScope={summary.attending > 0 ? 'attending' : 'all'}
         filteredStaff={filteredStaff}
+        venueName={deadlineState.venueName}
       />
     </div>
   );

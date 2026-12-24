@@ -16,6 +16,7 @@ interface SummaryViewProps {
   rsvpsByStaffId: Record<string, RsvpRecord>;
   loadingRsvps: boolean;
   adminModeEnabled: boolean;
+  venueName: string;
 }
 
 const DIETARY_BAR_COLORS: Record<DietaryPreference, string> = {
@@ -37,6 +38,7 @@ export function SummaryView({
   rsvpsByStaffId,
   loadingRsvps,
   adminModeEnabled,
+  venueName,
 }: SummaryViewProps) {
   const { user, isAdmin } = useAuth();
   const isAdminActive = isAdmin && adminModeEnabled;
@@ -125,7 +127,7 @@ export function SummaryView({
           สรุปยอดผู้เข้าร่วม{EVENT_INFO.title}
         </h1>
         <p className="text-sm text-slate-700 mt-1">
-          {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue} · รายชื่อทั้งหมด {staffRoster.length} ท่าน
+          {EVENT_INFO.dateThai} · ณ {venueName} · รายชื่อทั้งหมด {staffRoster.length} ท่าน
         </p>
       </div>
 
@@ -136,7 +138,7 @@ export function SummaryView({
             สรุปยอดผู้เข้าร่วมงานและรายงาน
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            {EVENT_INFO.dateThai} · ณ {EVENT_INFO.venue}
+            {EVENT_INFO.dateThai} · ณ {venueName}
           </p>
         </div>
 
@@ -338,7 +340,7 @@ export function SummaryView({
                 สรุปความต้องการด้านอาหาร
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                สำหรับร้านอาหารเพลินพอดี (เฉพาะผู้เข้าร่วม {stats.attending} ท่าน)
+                สำหรับ{venueName} (เฉพาะผู้เข้าร่วม {stats.attending} ท่าน)
               </p>
             </div>
             <Utensils className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
@@ -380,7 +382,7 @@ export function SummaryView({
                   รายชื่อผู้แจ้งอาหารพิเศษหรือมีหมายเหตุเพิ่มเติม
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  สำหรับประสานงานการจัดโต๊ะและเมนูอาหารกับร้านอาหารเพลินพอดี
+                  สำหรับประสานงานการจัดโต๊ะและเมนูอาหารกับ{venueName}
                 </p>
               </div>
               <span className="text-xs font-mono text-slate-500 tabular-nums">
@@ -435,6 +437,7 @@ export function SummaryView({
           rsvpsByStaffId={rsvpsByStaffId}
           staffRoster={staffRoster}
           initialScope={stats.attending > 0 ? 'attending' : 'all'}
+          venueName={venueName}
         />
       )}
     </div>

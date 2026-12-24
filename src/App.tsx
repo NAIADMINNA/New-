@@ -148,7 +148,7 @@ function MainAppContent() {
 
   const statsPanel = (
     <>
-      <CountdownClock />
+      <CountdownClock venueName={deadlineState.venueName} />
 
       <div className="pt-3 sm:pt-4 border-t border-white/15 space-y-2">
         <div className="flex items-baseline justify-between text-xs">
@@ -365,6 +365,7 @@ function MainAppContent() {
             rsvpsByStaffId={rsvpsByStaffId}
             loadingRsvps={loading}
             adminModeEnabled={adminModeEnabled}
+            venueName={deadlineState.venueName}
           />
         )}
 
@@ -394,31 +395,43 @@ function MainAppContent() {
       <footer className="border-t border-white/70 bg-white/70 backdrop-blur-md mt-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <span>
-            {EVENT_INFO.organization} · {EVENT_INFO.dateThai} ณ {EVENT_INFO.venue}
+            {EVENT_INFO.organization} · {EVENT_INFO.dateThai} ณ {deadlineState.venueName}
           </span>
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href={EVENT_INFO.googleMapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-slate-700 hover:text-brand font-medium transition-colors whitespace-nowrap"
-            >
-              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-              แผนที่ Google Maps
-            </a>
-            <span aria-hidden="true" className="text-slate-300">
-              ·
-            </span>
-            <a
-              href={EVENT_INFO.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-slate-700 hover:text-[#1877F2] font-medium transition-colors whitespace-nowrap"
-            >
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              เพจ Facebook ร้านเพลินพอดี
-            </a>
-          </div>
+          {((deadlineState.showVenueMap && deadlineState.googleMapUrl) ||
+            (deadlineState.showVenueFacebook && deadlineState.facebookUrl)) && (
+            <div className="flex flex-wrap items-center gap-4">
+              {deadlineState.showVenueMap && deadlineState.googleMapUrl && (
+                <a
+                  href={deadlineState.googleMapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-slate-700 hover:text-brand font-medium transition-colors whitespace-nowrap"
+                >
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                  แผนที่ Google Maps
+                </a>
+              )}
+              {deadlineState.showVenueMap &&
+                deadlineState.googleMapUrl &&
+                deadlineState.showVenueFacebook &&
+                deadlineState.facebookUrl && (
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                )}
+              {deadlineState.showVenueFacebook && deadlineState.facebookUrl && (
+                <a
+                  href={deadlineState.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-slate-700 hover:text-[#1877F2] font-medium transition-colors whitespace-nowrap"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  เพจ Facebook ร้านอาหาร
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </footer>
 
