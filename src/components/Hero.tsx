@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
-import heroImage from '../assets/images/hero.webp';
 import { EVENT_INFO } from '../data/staffRoster';
 import type { EventDeadlineState } from '../hooks/useEventSettings';
+
+const HERO_BANNER_SRC = `${import.meta.env.BASE_URL}assets/aistudio/98ceea9d-cec3-4128-8acd-9e092e374e5e_7b4c991e.webp`;
 
 export function Hero({ deadline, children }: { deadline: EventDeadlineState; children: ReactNode }) {
   const hasMapLink = deadline.showVenueMap && Boolean(deadline.googleMapUrl);
@@ -12,7 +13,10 @@ export function Hero({ deadline, children }: { deadline: EventDeadlineState; chi
     <div className={`hero no-print${deadline.showVenueImage ? '' : ' no-photo'}`}>
       {deadline.showVenueImage && (
         <div className="hero-photo">
-          <img src={heroImage} alt="โต๊ะอาหารค่ำใต้โคมไฟหลากสีในสวน" />
+          <img
+            src={HERO_BANNER_SRC}
+            alt="สวัสดีปีใหม่ ๒๕๗๐ สำนักบริหารแรงงานต่างด้าว กรมการจัดหางาน กระทรวงแรงงาน"
+          />
         </div>
       )}
       <div className="hero-card">
